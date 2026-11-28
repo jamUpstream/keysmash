@@ -1,0 +1,43 @@
+.shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; isolation: isolate; }
+.doodles { display: none; position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.doodles path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; opacity: 0.22; }
+:global([data-theme="playful"]) .doodles { display: block; }
+.header { display: flex; align-items: center; gap: var(--space-6); width: 100%; padding: 1.15rem 1.75rem; }
+.logo { display: flex; align-items: center; gap: 0.65rem; color: inherit; text-decoration: none; }
+.logoKey { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(-6deg); font-family: var(--font-display); font-size: 1.4rem; }
+.logoWord { font-family: var(--font-display); font-size: 1.65rem; line-height: 1; text-transform: var(--label-transform); }
+.logoWord span { display: inline-block; margin-left: 0.3rem; padding: 0.2rem 0.4rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--pink); transform: rotate(2deg); }
+:global([data-theme="playful"]) .logoWord span { padding: 0; border: 0; background: transparent; color: #c03b7f; transform: none; }
+.nav { display: flex; gap: 0.65rem; }
+.nav a, .commandButton, .loginButton { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 2.6rem; padding: 0.55rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); font-weight: 800; text-decoration: none; text-transform: var(--label-transform); cursor: pointer; transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
+.nav a:hover, .commandButton:hover, .loginButton:hover { transform: translate(-1px, -1px); }
+.nav a:active, .commandButton:active, .loginButton:active { transform: translate(4px, 4px); box-shadow: none; }
+.nav a.active { background: var(--yellow); }
+.actions { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.commandButton kbd { padding: 0.18rem 0.42rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 12px)); background: var(--surface); box-shadow: 0 2px 0 var(--line); font-family: var(--font-type); font-size: 0.7rem; }
+.loginButton { background: var(--yellow); }
+.main { flex: 1; width: min(var(--content-width), calc(100% - 3.5rem)); margin: 0 auto; padding: 0.5rem 0 3rem; }
+.footer { margin-top: auto; }
+.hazard { height: 0.9rem; border-block: var(--border-width) solid var(--line); background: repeating-linear-gradient(-45deg, var(--ink) 0 14px, var(--yellow) 14px 28px); }
+:global([data-theme="playful"]) .hazard { height: 0.95rem; border: 0; border-radius: 1rem 1rem 0 0; background: repeating-linear-gradient(90deg, var(--pink) 0 28px, var(--yellow) 28px 56px, var(--blue) 56px 84px, var(--lime) 84px 112px); }
+.footerInner { display: flex; align-items: center; gap: var(--space-4); padding: 0.7rem 1.75rem; background: var(--surface); font-size: 0.78rem; }
+.themeToggle { display: flex; margin-left: auto; border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.themeToggle button { padding: 0.35rem 0.7rem; border: 0; border-right: 2px solid var(--line); background: transparent; cursor: pointer; }
+.themeToggle button:last-child { border-right: 0; }
+.themeToggle button.selected { background: var(--yellow); }
+
+@media (max-width: 48rem) {
+  .header { flex-wrap: wrap; padding: 0.9rem; }
+  .nav { order: 3; width: 100%; }
+  .nav a { flex: 1; }
+  .commandButton { display: none; }
+  .main { width: calc(100% - 1.75rem); }
+  .footerInner { padding-inline: 0.9rem; }
+  .themeToggle { display: none; }
+}
+
+@media (max-width: 28rem) {
+  .logoWord { font-size: 1.25rem; }
+  .logoKey { width: 2.25rem; height: 2.25rem; }
+  .loginButton { padding-inline: 0.75rem; }
+}
