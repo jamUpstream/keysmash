@@ -48,7 +48,6 @@
 .confirmDialog p { max-width: 55ch; margin: 0 0 var(--space-6); line-height: 1.55; }
 .confirmDialog > div { display: flex; gap: var(--space-3); justify-content: end; }
 .confirmDialog > div > button:not(.dangerButton) { padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
-.dialogSticker { position: absolute; top: -0.85rem; right: 1.2rem; padding: 0.35rem 0.6rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(5deg); text-transform: uppercase; }
 
 @keyframes selectedBob { 40% { transform: scale(1.12); } }
 

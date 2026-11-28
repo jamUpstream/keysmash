@@ -110,10 +110,9 @@ export default function SettingsPage() {
       </section>
 
       <dialog ref={dialogRef} className={styles.confirmDialog} aria-labelledby="clear-data-title">
-        <span className={styles.dialogSticker}>hold up</span>
         <h2 id="clear-data-title">Clear local data?</h2>
         <p>This removes saved guest results and every setting on this device. Future synced account data will stay untouched.</p>
-        <div><button className={styles.dangerButton} type="button" onClick={() => void clearLocalData()}>Yes, clear it</button><button type="button" onClick={() => dialogRef.current?.close()}>Cancel</button></div>
+        <div><button className={styles.dangerButton} type="button" onClick={() => void clearLocalData()}>Yes, clear it</button><button type="button" autoFocus onClick={() => dialogRef.current?.close()}>Cancel</button></div>
       </dialog>
     </div>
   );
