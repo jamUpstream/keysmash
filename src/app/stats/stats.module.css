@@ -1,7 +1,7 @@
 .page { padding-top: 0.75rem; }
 .pageHeader { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); }
 .pageHeader h1 { margin: 0; font: 2.5rem/1 var(--font-display); text-transform: var(--label-transform); }
-.pageHeader > span { padding: 0.35rem 0.75rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(-2deg); font-size: 0.75rem; font-weight: 700; text-transform: var(--label-transform); }
+.pageHeader > span { padding: 0.35rem 0.75rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(-2deg); font-size: 0.75rem; font-weight: 700; text-transform: var(--label-transform); }
 .pbGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
 .card, .panel { border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .card { padding: var(--space-4); }
@@ -40,7 +40,7 @@
 .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .filters button { padding: 0.4rem 0.7rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 700; cursor: pointer; }
 .filters button:hover { background: color-mix(in srgb, var(--yellow) 45%, transparent); }
-.filters button.selected { background: var(--yellow); }
+.filters button.selected { background: var(--yellow); color: var(--accent-ink); }
 .tableScroll { overflow-x: auto; }
 .history table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .history th { padding: 0; border-bottom: var(--border-width) solid var(--line); text-align: left; }
@@ -48,7 +48,7 @@
 .history th button:hover { background: var(--soft); }
 .history td { padding: 0.65rem; border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .history tbody tr:hover td { background: var(--soft); }
-.pbBadge { display: inline-block; margin-left: 0.4rem; padding: 0 0.35rem; border: 2px solid var(--line); border-radius: max(1px, calc(var(--radius) - 10px)); background: var(--yellow); transform: rotate(-4deg); font-size: 0.65rem !important; font-weight: 800; }
+.pbBadge { display: inline-block; margin-left: 0.4rem; padding: 0 0.35rem; border: 2px solid var(--line); border-radius: max(1px, calc(var(--radius) - 10px)); background: var(--yellow); color: var(--accent-ink); transform: rotate(-4deg); font-size: 0.65rem !important; font-weight: 800; }
 .emptyHistory { height: 6rem; color: color-mix(in srgb, var(--ink) 62%, transparent); text-align: center; }
 .localNote { margin: var(--space-4) 0 0; color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 0.78rem; }
 

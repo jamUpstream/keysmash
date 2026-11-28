@@ -9,8 +9,8 @@
 .results { max-height: 20rem; margin: 0; padding: var(--space-2); overflow-y: auto; list-style: none; }
 .results button { display: flex; justify-content: space-between; width: 100%; padding: var(--space-3); border: 0; border-radius: max(2px, calc(var(--radius) - 10px)); background: transparent; text-align: left; cursor: pointer; }
 .results button small { color: var(--muted); text-transform: uppercase; letter-spacing: 0.09em; }
-.results button.active { color: #111113; background: var(--yellow); }
-.results button.active small { color: #111113; }
+.results button.active { color: var(--accent-ink); background: var(--yellow); }
+.results button.active small { color: var(--accent-ink); }
 .empty { padding: var(--space-6); color: var(--muted); text-align: center; }
 .help { display: flex; gap: var(--space-4); padding: var(--space-2) var(--space-4); border-top: 2px solid color-mix(in srgb, var(--ink) 15%, transparent); color: var(--muted); font-size: 0.72rem; }
 

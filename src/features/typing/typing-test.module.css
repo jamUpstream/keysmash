@@ -1,17 +1,17 @@
 .page { padding-top: 0.5rem; }
-.mobileNotice { display: none; margin: 0 0 var(--space-5); padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); }
+.mobileNotice { display: none; margin: 0 0 var(--space-5); padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); color: var(--accent-ink); }
 .modeRow { display: flex; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin: 0.7rem 0 3rem; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .segment { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .segment button { padding: 0.55rem 0.9rem; border: 0; border-right: var(--border-width) solid var(--line); background: transparent; font-size: 0.88rem; font-weight: 800; text-transform: var(--label-transform); cursor: pointer; }
 .segment button:last-child { border-right: 0; }
-.segment button:hover:not(:disabled), .segment button.selected { background: var(--yellow); }
+.segment button:hover:not(:disabled), .segment button.selected { background: var(--yellow); color: var(--accent-ink); }
 .segment button:active:not(:disabled) { transform: translate(2px, 2px); }
 .segment button:disabled { color: color-mix(in srgb, var(--ink) 42%, transparent); cursor: not-allowed; }
 .customForm { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .customForm label { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
 .customForm label span { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .customForm input { width: 5rem; min-height: 2.45rem; border: 0; background: transparent; font-family: var(--font-type); font-weight: 700; }
-.customForm button { border: 0; border-left: var(--border-width) solid var(--line); background: var(--lime); cursor: pointer; }
+.customForm button { border: 0; border-left: var(--border-width) solid var(--line); background: var(--lime); color: var(--accent-ink); cursor: pointer; }
 :global([data-theme="playful"]) .segment { gap: 0.2rem; padding: 0.25rem; }
 :global([data-theme="playful"]) .segment button { border: 0; border-radius: calc(var(--radius) - 7px); }
 .stage { position: relative; padding-top: 0.75rem; }
@@ -25,8 +25,8 @@
 .liveStat b { font: 2.35rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .liveStat span { color: color-mix(in srgb, var(--ink) 65%, transparent); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; }
 .startBadge { margin-left: auto; align-self: center; padding: 0.55rem 0.9rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: #fffefa; transform: rotate(2deg); }
-.startBadge[data-status="running"] { background: var(--lime); color: var(--ink); }
-.startBadge[data-status="finished"] { background: var(--pink); color: var(--ink); }
+.startBadge[data-status="running"] { background: var(--lime); color: var(--accent-ink); }
+.startBadge[data-status="finished"] { background: var(--pink); color: var(--accent-ink); }
 .wordsViewport { position: relative; height: 5.4em; overflow: hidden; color: var(--muted); font: 600 var(--typing-size, 30px)/1.8 var(--font-typing-selected, var(--font-type)); cursor: text; }
 .wordsTrack { --words-shift: 0px; --words-shift-x: 0px; transform: translate(var(--words-shift-x), var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .word { display: inline-block; margin-right: 0.62em; white-space: nowrap; }
@@ -35,7 +35,7 @@
 .word > span > span { position: relative; z-index: 3; }
 .pendingCharacter { color: var(--muted); }
 .correct { color: var(--ink); }
-.incorrect { border-radius: 2px; background: var(--pink); color: var(--ink); text-decoration: underline 2px; text-underline-offset: 0.14em; }
+.incorrect { border-radius: 2px; background: var(--pink); color: var(--accent-ink); text-decoration: underline 2px; text-underline-offset: 0.14em; }
 .extra { border-radius: 2px; background: var(--blue); color: var(--surface); text-decoration: underline 2px wavy; text-underline-offset: 0.14em; }
 .missed { color: color-mix(in srgb, var(--pink) 70%, var(--ink)); text-decoration: line-through 2px; }
 .caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.08em; z-index: 2; }
@@ -43,6 +43,7 @@
 .caret[data-style="line"]::after { width: 3px; border: 0; background: var(--pink); }
 .caret[data-style="underline"]::after { top: 1.02em; width: 0.72em; height: 3px; border: 0; background: var(--pink); }
 .caret[data-style="outline"]::after { background: transparent; }
+.caret[data-style="block"] + span { color: var(--accent-ink); }
 .smoothCaret::after { animation: caretArrive var(--motion-fast) cubic-bezier(.2,.8,.2,1) both; }
 :global([data-theme="playful"]) .caret[data-style="block"]::after { border: 0; background: var(--pink); }
 :global([data-theme="playful"]) .caret[data-style="line"]::after { animation: caretWiggle 1.2s ease-in-out infinite; }

@@ -1,9 +1,9 @@
 .page { padding-top: 0.75rem; }
 .pageHeader { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); }
 .pageHeader h1 { margin: 0; font: 2.5rem/1 var(--font-display); text-transform: var(--label-transform); }
-.pageHeader > span { padding: 0.35rem 0.75rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(-2deg); font-size: 0.75rem; text-transform: var(--label-transform); }
+.pageHeader > span { padding: 0.35rem 0.75rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(-2deg); font-size: 0.75rem; text-transform: var(--label-transform); }
 .section { margin-bottom: var(--space-6); }
-.section h2 { display: inline-block; margin: 0 0 var(--space-3); padding: 0.35rem 0.7rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(-1deg); font: 1.35rem/1 var(--font-display); text-transform: var(--label-transform); }
+.section h2 { display: inline-block; margin: 0 0 var(--space-3); padding: 0.35rem 0.7rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(-1deg); font: 1.35rem/1 var(--font-display); text-transform: var(--label-transform); }
 .panel { padding: 0 var(--space-5); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-5); align-items: center; min-height: 5rem; padding: var(--space-3) 0; border-bottom: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
 .row:last-child { border-bottom: 0; }
@@ -12,11 +12,12 @@
 .choice { display: flex; overflow: hidden; border: 2px solid var(--line); border-radius: var(--radius); }
 .choice button { padding: 0.45rem 0.65rem; border: 0; border-right: 2px solid var(--line); background: transparent; cursor: pointer; }
 .choice button:last-child { border-right: 0; }
-.choice button.selected { background: var(--yellow); }
+.choice button.selected { background: var(--yellow); color: var(--accent-ink); }
 .choice button:hover { background: color-mix(in srgb, var(--yellow) 45%, transparent); }
 .choice button:disabled { color: var(--ink); cursor: default; }
+.choice button.selected:disabled { color: var(--accent-ink); }
 .switch { position: relative; width: 3.875rem; height: 2.125rem; padding: 0; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); cursor: pointer; transition: background var(--motion-fast) ease-out; }
-.switch::after { position: absolute; top: 3px; left: 3px; width: 1.375rem; height: 1.375rem; border-radius: max(1px, calc(var(--radius) - 2px)); background: var(--ink); content: ""; transition: transform 180ms cubic-bezier(.3, 1.5, .5, 1); }
+.switch::after { position: absolute; top: 3px; left: 3px; width: 1.375rem; height: 1.375rem; border-radius: max(1px, calc(var(--radius) - 2px)); background: var(--accent-ink); content: ""; transition: transform 180ms cubic-bezier(.3, 1.5, .5, 1); }
 .switch[data-on="true"] { background: var(--lime); }
 .switch[data-on="true"]::after { transform: translateX(1.75rem); }
 :global([data-theme="playful"]) .switch { border-radius: 999px; }
@@ -35,7 +36,7 @@
 .swatch[data-swatch="playful-2"] { background: linear-gradient(135deg, #e3f3ff 0 44%, #ffe07a 44% 63%, #ff9ab5 63% 81%, #5fa8ff 81%); }
 .swatch[data-swatch="playful-3"] { background: linear-gradient(135deg, #e9f6dc 0 44%, #ffe27a 44% 63%, #ff9f9f 63% 81%, #7fb5ff 81%); }
 .swatch[data-swatch="playful-4"] { background: linear-gradient(135deg, #261d45 0 44%, #ffd966 44% 63%, #ff8fc0 63% 81%, #8db0ff 81%); }
-.dangerButton { min-height: 2.7rem; padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); cursor: pointer; }
+.dangerButton { min-height: 2.7rem; padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); color: var(--accent-ink); cursor: pointer; }
 .dangerButton:active { box-shadow: none; transform: translate(3px, 3px); }
 .status { min-height: 1.2rem; color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 0.8rem; }
 .confirmDialog { width: min(32rem, calc(100% - 2rem)); padding: var(--space-8); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); }
@@ -44,6 +45,6 @@
 .confirmDialog p { max-width: 55ch; margin: 0 0 var(--space-6); line-height: 1.55; }
 .confirmDialog > div { display: flex; gap: var(--space-3); justify-content: end; }
 .confirmDialog > div > button:not(.dangerButton) { padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
-.dialogSticker { position: absolute; top: -0.85rem; right: 1.2rem; padding: 0.35rem 0.6rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(5deg); text-transform: uppercase; }
+.dialogSticker { position: absolute; top: -0.85rem; right: 1.2rem; padding: 0.35rem 0.6rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(5deg); text-transform: uppercase; }
 
 @media (max-width: 44rem) { .row { grid-template-columns: 1fr; } .choice { width: fit-content; max-width: 100%; overflow-x: auto; } .swatches { flex-wrap: wrap; } .range { width: min(22rem, 100%); } }
