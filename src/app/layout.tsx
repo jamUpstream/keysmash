@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jet
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "KEYSMASH", template: "%s | KEYSMASH" },
+  title: { default: "KEYSMASH: Typing Test", template: "%s | KEYSMASH: Typing Test" },
   description: "A loud, offline-first typing test built for flow.",
 };
 

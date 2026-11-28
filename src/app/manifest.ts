@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "KEYSMASH Typing Test",
+    name: "KEYSMASH: Typing Test",
     short_name: "KEYSMASH",
     description: "An offline-first typing test built for flow.",
     start_url: "/",
