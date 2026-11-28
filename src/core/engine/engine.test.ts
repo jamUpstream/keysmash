@@ -241,6 +241,17 @@ describe("typing engine", () => {
     expect(engine.getSnapshot().metrics.raw).toBe(0);
   });
 
+  it("reuses untouched word snapshots on the hot path", () => {
+    const targets = Array.from({ length: 20 }, (_, index) => `word${index}`);
+    const engine = createTypingEngine({
+      config: wordsConfig(targets.length),
+      targetWords: targets,
+    });
+    const pendingWord = engine.getSnapshot().words[15];
+    engine.dispatch({ type: "character", value: "w", at: 0 });
+    expect(engine.getSnapshot().words[15]).toBe(pendingWord);
+  });
+
   it("rejects invalid targets and non-monotonic timestamps", () => {
     expect(() =>
       createTypingEngine({ config: wordsConfig(2), targetWords: ["one"] }),

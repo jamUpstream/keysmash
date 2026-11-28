@@ -1,0 +1,27 @@
+import type { EngineCommand } from "@/core/engine";
+
+export interface KeyboardInput {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  isComposing: boolean;
+}
+
+export function commandFromKeyboard(
+  input: KeyboardInput,
+  at: number,
+): EngineCommand | null {
+  if (input.isComposing) return null;
+  if (input.key === "Tab") return { type: "restart", at };
+  if (input.key === "Backspace") {
+    return { type: "backspace", control: input.ctrlKey || input.metaKey, at };
+  }
+  if (input.key === " ") return { type: "space", at };
+
+  const usesAltGraph = input.ctrlKey && input.altKey && !input.metaKey;
+  if ((input.ctrlKey || input.metaKey || input.altKey) && !usesAltGraph) return null;
+  return Array.from(input.key).length === 1
+    ? { type: "character", value: input.key, at }
+    : null;
+}

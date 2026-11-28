@@ -84,6 +84,7 @@ function classifyCharacters(target: string, typed: string) {
 class KeysmashEngine implements TypingEngine {
   private readonly config: Readonly<TypingConfig>;
   private readonly targetWords: readonly string[];
+  private readonly pendingWords: readonly WordSnapshot[];
   private readonly listeners = new Set<() => void>();
   private status: EngineStatus = "idle";
   private committedWords: CommittedWord[] = [];
@@ -106,6 +107,16 @@ class KeysmashEngine implements TypingEngine {
     validateOptions(options);
     this.config = Object.freeze({ ...options.config });
     this.targetWords = Object.freeze([...(options.targetWords ?? [])]);
+    this.pendingWords = Object.freeze(
+      this.targetWords.map((target) =>
+        Object.freeze({
+          target,
+          typed: "",
+          status: "pending" as const,
+          characters: Object.freeze([]),
+        }),
+      ),
+    );
     this.snapshot = this.createSnapshot();
   }
 
@@ -399,25 +410,36 @@ class KeysmashEngine implements TypingEngine {
       ];
     }
 
-    return this.targetWords.map((target, index) => {
+    const words = [...this.pendingWords];
+    for (let index = 0; index < this.committedWords.length; index += 1) {
       const committed = this.committedWords[index];
-      const isCurrent = index === this.currentWordIndex;
-      const typed =
-        committed?.typed ?? (isCurrent ? this.currentInput : "");
-      let status: WordSnapshot["status"] = "pending";
-      if (committed) status = committed.typed === target ? "correct" : "incorrect";
-      else if (isCurrent && this.status !== "finished") status = "active";
-      else if (isCurrent && typed === target && typed.length > 0) status = "correct";
-      else if (isCurrent && (typed.length > 0 || this.config.mode === "quote")) {
-        status = "incorrect";
-      }
-      return {
-        target,
-        typed,
-        status,
-        characters: classifyCharacters(target, typed),
+      words[index] = {
+        target: committed.target,
+        typed: committed.typed,
+        status: committed.typed === committed.target ? "correct" : "incorrect",
+        characters: classifyCharacters(committed.target, committed.typed),
       };
-    });
+    }
+
+    const target = this.targetWords[this.currentWordIndex];
+    if (target !== undefined) {
+      let status: WordSnapshot["status"] = "active";
+      if (this.status === "finished" && this.currentInput === target) status = "correct";
+      else if (
+        this.status === "finished" &&
+        (this.currentInput.length > 0 || this.config.mode === "quote")
+      ) {
+        status = "incorrect";
+      } else if (this.status === "finished") status = "pending";
+
+      words[this.currentWordIndex] = {
+        target,
+        typed: this.currentInput,
+        status,
+        characters: classifyCharacters(target, this.currentInput),
+      };
+    }
+    return words;
   }
 
   private createSnapshot(): EngineSnapshot {
