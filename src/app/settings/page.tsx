@@ -16,7 +16,7 @@ function Row({ title, detail, children }: { title: string; detail?: string; chil
 }
 
 function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
-  return <button className={styles.switch} type="button" role="switch" aria-label={label} aria-checked={checked} data-on={checked} onClick={onChange}><i /><span>{checked ? "on" : "off"}</span></button>;
+  return <button className={styles.switch} type="button" role="switch" aria-label={label} aria-checked={checked} data-on={checked} onClick={onChange} />;
 }
 
 export default function SettingsPage() {
