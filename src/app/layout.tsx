@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
 import { PwaRegistration } from "@/components/pwa/pwa-registration";
+import { appearanceStorageKey } from "@/components/theme/theme-config";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 
@@ -30,6 +31,18 @@ export const metadata: Metadata = {
   description: "A loud, offline-first typing test built for flow.",
 };
 
+const restoreAppearance = `
+  try {
+    const saved = JSON.parse(localStorage.getItem(${JSON.stringify(appearanceStorageKey)}) || "null");
+    if (saved && (saved.theme === "brutal" || saved.theme === "playful")) {
+      document.documentElement.dataset.theme = saved.theme;
+      document.documentElement.dataset.variant = String(
+        Number.isInteger(saved.variant) ? Math.min(Math.max(saved.variant, 0), 4) : 0
+      );
+    }
+  } catch {}
+`;
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const fontVariables = [archivo.variable, bowlby.variable, fredoka.variable, sono.variable, spaceMono.variable, jetbrainsMono.variable, plexMono.variable].join(" ");
 
@@ -41,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       data-variant="0"
       suppressHydrationWarning
     >
+      <head><script dangerouslySetInnerHTML={{ __html: restoreAppearance }} /></head>
       <body>
         <PwaRegistration />
         <ThemeProvider>

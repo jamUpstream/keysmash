@@ -57,15 +57,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!hasReadStorage.current) return;
     const root = document.documentElement;
     root.dataset.theme = appearance.theme;
     root.dataset.variant = String(appearance.variant);
-    if (hasReadStorage.current) {
-      window.localStorage.setItem(
-        appearanceStorageKey,
-        JSON.stringify(appearance),
-      );
-    }
+    storeAppearance(appearance);
   }, [appearance]);
 
   const setTheme = useCallback((theme: ThemeName) => {
