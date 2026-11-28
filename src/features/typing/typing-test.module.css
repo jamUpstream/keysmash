@@ -2,18 +2,19 @@
 .mobileNotice { display: none; margin: 0 0 var(--space-5); padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); color: var(--accent-ink); }
 .modeRow { display: flex; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin: 0.7rem 0 3rem; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .segment { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
-.segment button { padding: 0.55rem 0.9rem; border: 0; border-right: var(--border-width) solid var(--line); background: transparent; font-size: 0.88rem; font-weight: 800; text-transform: var(--label-transform); cursor: pointer; }
+.segment button { padding: 9px 15px; border: 0; border-right: var(--border-width) solid var(--line); background: transparent; font-size: 14px; font-weight: 700; text-transform: var(--label-transform); cursor: pointer; transition: background 120ms; }
 .segment button:last-child { border-right: 0; }
-.segment button:hover:not(:disabled), .segment button.selected { background: var(--yellow); color: var(--accent-ink); }
-.segment button:active:not(:disabled) { transform: translate(2px, 2px); }
+.segment button:hover:not(:disabled):not(.selected) { background: var(--soft); }
+.segment button.selected { background: var(--yellow); color: var(--accent-ink); }
 .segment button:disabled { color: color-mix(in srgb, var(--ink) 42%, transparent); cursor: not-allowed; }
 .customForm { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .customForm label { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
 .customForm label span { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .customForm input { width: 5rem; min-height: 2.45rem; border: 0; background: transparent; font-family: var(--font-type); font-weight: 700; }
 .customForm button { border: 0; border-left: var(--border-width) solid var(--line); background: var(--lime); color: var(--accent-ink); cursor: pointer; }
-:global([data-theme="playful"]) .segment { gap: 0.2rem; padding: 0.25rem; }
-:global([data-theme="playful"]) .segment button { border: 0; border-radius: calc(var(--radius) - 7px); }
+:global([data-theme="playful"]) .segment { gap: 4px; padding: 4px; }
+:global([data-theme="playful"]) .segment button { border: 0; border-radius: calc(var(--radius) - 6px); font-size: 15px; font-weight: 600; }
+:global([data-theme="playful"]) .segment button.selected { animation: selectedBob 350ms; }
 .stage { position: relative; padding-top: 0.75rem; }
 .typingInput { position: fixed; left: -100vw; bottom: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; resize: none; }
 .liveRow { display: flex; align-items: end; gap: 2rem; min-height: 6.5rem; margin-bottom: var(--space-4); }
@@ -24,10 +25,10 @@
 .liveStat { display: grid; gap: 0.2rem; }
 .liveStat b { font: 2.35rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .liveStat span { color: color-mix(in srgb, var(--ink) 65%, transparent); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; }
-.startBadge { margin-left: auto; align-self: center; padding: 0.55rem 0.9rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: #fffefa; transform: rotate(2deg); }
-.startBadge[data-status="running"] { background: var(--lime); color: var(--accent-ink); }
+.startBadge { margin-left: auto; align-self: center; padding: 0.55rem 0.9rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: #fffefa; transform: rotate(2deg); transition: opacity var(--motion-medium) ease-out; }
+.startBadge[data-status="running"] { opacity: 0; }
 .startBadge[data-status="finished"] { background: var(--pink); color: var(--accent-ink); }
-.wordsViewport { position: relative; height: 5.4em; overflow: hidden; color: var(--muted); font: 600 var(--typing-size, 30px)/1.8 var(--font-typing-selected, var(--font-type)); cursor: text; }
+.wordsViewport { position: relative; height: 5.1em; overflow: hidden; color: var(--muted); font: 500 var(--typing-size, 30px)/1.7 var(--font-typing-selected, var(--font-type)); cursor: text; }
 .wordsTrack { --words-shift: 0px; --words-shift-x: 0px; transform: translate(var(--words-shift-x), var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .word { display: inline-block; margin-right: 0.62em; white-space: nowrap; }
 .zenPrompt { margin-right: 0.6em; color: color-mix(in srgb, var(--muted) 75%, transparent); }
@@ -38,7 +39,8 @@
 .incorrect { border-radius: 2px; background: var(--pink); color: var(--accent-ink); text-decoration: underline 2px; text-underline-offset: 0.14em; }
 .extra { border-radius: 2px; background: var(--blue); color: var(--surface); text-decoration: underline 2px wavy; text-underline-offset: 0.14em; }
 .missed { color: color-mix(in srgb, var(--pink) 70%, var(--ink)); text-decoration: line-through 2px; }
-.caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.08em; z-index: 2; animation: caretBlink 1s steps(1, end) infinite; }
+.caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.08em; z-index: 2; }
+.caret[data-blinking="true"] { animation: caretBlink 1s steps(1, end) infinite; }
 .caret::after { position: absolute; z-index: -1; top: -0.1em; left: -0.06em; width: 0.72em; height: 1.22em; border: var(--border-width) solid var(--line); border-radius: max(1px, calc(var(--radius) - 12px)); background: var(--yellow); content: ""; }
 .caret[data-style="line"]::after { width: 3px; border: 0; background: var(--pink); }
 .caret[data-style="underline"]::after { top: 1.02em; width: 0.72em; height: 3px; border: 0; background: var(--pink); }
@@ -50,11 +52,11 @@
 .stage[data-blind="true"] .incorrect { background: transparent; color: var(--ink); text-decoration: none; }
 .stage[data-blind="true"] .extra { background: transparent; color: var(--ink); text-decoration: none; }
 .stage[data-blind="true"] .missed { color: var(--ink); text-decoration: none; }
-.stage[data-tape="true"] .wordsViewport { height: 1.8em; }
+.stage[data-tape="true"] .wordsViewport { height: 1.7em; }
 .stage[data-tape="true"] .wordsTrack { width: max-content; white-space: nowrap; }
 .stage[data-hide-live="true"] .liveStat { visibility: hidden; }
 .focusOverlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(4px); cursor: pointer; }
-.focusOverlay span { padding: 0.75rem 1.25rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--yellow); color: var(--accent-ink); font: 1.2rem/1.2 var(--font-display); text-transform: var(--label-transform); transform: rotate(-2deg); }
+.focusOverlay span { padding: 0.75rem 1.25rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--yellow); color: var(--accent-ink); font: 22px/1.2 var(--font-display); text-transform: var(--label-transform); transform: rotate(-2deg); }
 .progress { height: 1rem; margin-top: var(--space-4); overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .progress i { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--pink) 0 10px, var(--yellow) 10px 20px); transition: width 100ms linear; }
 .hints { display: flex; justify-content: center; gap: var(--space-5); flex-wrap: wrap; margin-top: var(--space-5); font-size: 0.82rem; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
@@ -68,6 +70,7 @@
 
 @keyframes caretArrive { from { opacity: .35; transform: translateX(-.22em); } to { opacity: 1; transform: translateX(0); } }
 @keyframes caretBlink { 50% { opacity: 0; } }
+@keyframes selectedBob { 40% { transform: scale(1.12); } }
 @keyframes correctPop { 50% { transform: scale(1.15); } }
 @keyframes wrongShake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 @keyframes caretWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }

@@ -13,9 +13,12 @@
 .choice button { padding: 0.45rem 0.65rem; border: 0; border-right: 2px solid var(--line); background: transparent; cursor: pointer; }
 .choice button:last-child { border-right: 0; }
 .choice button.selected { background: var(--yellow); color: var(--accent-ink); }
-.choice button:hover { background: color-mix(in srgb, var(--yellow) 45%, transparent); }
+.choice button:hover:not(.selected) { background: var(--soft); }
 .choice button:disabled { color: var(--ink); cursor: default; }
 .choice button.selected:disabled { color: var(--accent-ink); }
+:global([data-theme="playful"]) .choice { gap: 4px; padding: 4px; }
+:global([data-theme="playful"]) .choice button { border: 0; border-radius: calc(var(--radius) - 6px); font-weight: 600; }
+:global([data-theme="playful"]) .choice button.selected { animation: selectedBob 350ms; }
 .switch { position: relative; width: 3.875rem; height: 2.125rem; padding: 0; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); cursor: pointer; transition: background var(--motion-fast) ease-out; }
 .switch::after { position: absolute; top: 3px; left: 3px; width: 1.375rem; height: 1.375rem; border-radius: max(1px, calc(var(--radius) - 2px)); background: var(--accent-ink); content: ""; transition: transform 180ms cubic-bezier(.3, 1.5, .5, 1); }
 .switch[data-on="true"] { background: var(--lime); }
@@ -46,5 +49,7 @@
 .confirmDialog > div { display: flex; gap: var(--space-3); justify-content: end; }
 .confirmDialog > div > button:not(.dangerButton) { padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
 .dialogSticker { position: absolute; top: -0.85rem; right: 1.2rem; padding: 0.35rem 0.6rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); transform: rotate(5deg); text-transform: uppercase; }
+
+@keyframes selectedBob { 40% { transform: scale(1.12); } }
 
 @media (max-width: 44rem) { .row { grid-template-columns: 1fr; } .choice { width: fit-content; max-width: 100%; overflow-x: auto; } .swatches { flex-wrap: wrap; } .range { width: min(22rem, 100%); } }

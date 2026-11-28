@@ -6,7 +6,7 @@
 .logo { display: flex; align-items: center; gap: 0.65rem; color: inherit; text-decoration: none; }
 .logoKey { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(-6deg); transition: transform 200ms; font-family: var(--font-display); font-size: 1.4rem; }
 .logo:hover .logoKey { transform: rotate(6deg) scale(1.06); }
-.logoWord { font-family: var(--font-display); font-size: 1.65rem; line-height: 1; text-transform: var(--label-transform); }
+.logoWord { font-family: var(--font-display); font-size: 1.75rem; letter-spacing: 0.01em; text-transform: var(--label-transform); }
 .logoWord span { display: inline-block; margin-left: 2px; padding: 0 6px; border: var(--border-width) solid var(--line); border-radius: max(2px, calc(var(--radius) - 14px)); background: var(--pink); }
 :global([data-theme="brutal"]) .logoWord span { transform: rotate(2deg); }
 .nav { display: flex; gap: 0.65rem; }
@@ -27,6 +27,11 @@
 .themeToggle button:last-child { border-right: 0; }
 .themeToggle button.selected { background: var(--yellow); }
 .logoKey, .logoWord span, .nav a.active, .loginButton, .themeToggle button.selected { color: var(--accent-ink); }
+:global([data-theme="playful"]) .themeToggle { gap: 4px; padding: 4px; }
+:global([data-theme="playful"]) .themeToggle button { border: 0; border-radius: calc(var(--radius) - 6px); }
+:global([data-theme="playful"]) .themeToggle button.selected { animation: selectedBob 350ms; }
+
+@keyframes selectedBob { 40% { transform: scale(1.12); } }
 
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .header { opacity: 0; pointer-events: none; transform: translateY(-0.75rem); }
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .footer { opacity: 0; pointer-events: none; transform: translateY(0.75rem); }

@@ -46,17 +46,32 @@
 .actions { display: flex; gap: var(--space-3); }
 .repeatButton, .nextButton { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); text-decoration: none; text-transform: var(--label-transform); transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
 .nextButton { background: var(--lime); color: var(--accent-ink); }
+.actions kbd { margin-left: 0.55rem; padding: 0.1rem 0.35rem; border: 2px solid currentColor; border-radius: max(2px, calc(var(--radius) - 10px)); box-shadow: 0 2px 0 currentColor; font: 700 0.65rem/1.2 var(--font-type); }
 .repeatButton:active, .nextButton:active { box-shadow: none; transform: translate(4px, 4px); }
 .messageCard { width: min(36rem, 100%); margin: clamp(3rem, 12vh, 8rem) auto; padding: var(--space-8); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); text-align: center; }
 .messageCard h1 { margin: 0 0 var(--space-3); font: 2.2rem/1 var(--font-display); text-transform: var(--label-transform); }
 .messageCard p { margin: 0 0 var(--space-6); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.confetti { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: 42%; left: 50%; width: 11px; height: 16px; border: 2px solid var(--line); border-radius: 50%; background: var(--yellow); animation: confettiBurst 1.5s ease-out var(--confetti-delay) both; }
+.confetti i[data-color="1"] { background: var(--pink); }
+.confetti i[data-color="2"] { background: var(--blue); }
+.confetti i[data-color="3"] { background: var(--lime); }
 
 :global([data-theme="playful"]) .pbBadge { animation: pbBounce 650ms cubic-bezier(.2,1.6,.4,1) both; }
 :global([data-theme="playful"]) .wpmCard { background: var(--surface); color: var(--ink); }
 
 @keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes pbBounce { from { opacity: 0; transform: rotate(8deg) scale(.5); } to { opacity: 1; transform: rotate(8deg) scale(1); } }
+@keyframes confettiBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(0); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--confetti-x)), calc(-50% + var(--confetti-y))) scale(1) rotate(var(--confetti-turn)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wpmLine, .rawLine, .pbBadge, .confetti i { animation: none; }
+}
 
 @media (max-width: 52rem) {
   .resultGrid { grid-template-columns: 1fr; }

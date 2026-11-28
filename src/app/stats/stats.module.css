@@ -41,6 +41,7 @@
 .filters button { padding: 0.4rem 0.7rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); font-weight: 700; cursor: pointer; }
 .filters button:hover { background: color-mix(in srgb, var(--yellow) 45%, transparent); }
 .filters button.selected { background: var(--yellow); color: var(--accent-ink); }
+:global([data-theme="playful"]) .filters button.selected { animation: selectedBob 350ms; }
 .tableScroll { overflow-x: auto; }
 .history table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .history th { padding: 0; border-bottom: var(--border-width) solid var(--line); text-align: left; }
@@ -51,6 +52,8 @@
 .pbBadge { display: inline-block; margin-left: 0.4rem; padding: 0 0.35rem; border: 2px solid var(--line); border-radius: max(1px, calc(var(--radius) - 10px)); background: var(--yellow); color: var(--accent-ink); transform: rotate(-4deg); font-size: 0.65rem !important; font-weight: 800; }
 .emptyHistory { height: 6rem; color: color-mix(in srgb, var(--ink) 62%, transparent); text-align: center; }
 .localNote { margin: var(--space-4) 0 0; color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 0.78rem; }
+
+@keyframes selectedBob { 40% { transform: scale(1.12); } }
 
 @media (max-width: 52rem) {
   .pbGrid { grid-template-columns: 1fr 1fr; }

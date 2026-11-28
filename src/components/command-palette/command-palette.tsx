@@ -36,6 +36,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { theme, setTheme, setVariant } = useTheme();
   const { settings, setSetting } = useSettings();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -44,13 +45,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       { label: "Go to test", group: "Page", run: () => router.push("/") },
       { label: "Go to stats", group: "Page", run: () => router.push("/stats") },
       { label: "Go to settings", group: "Page", run: () => router.push("/settings") },
-      { label: "Open clear local data", group: "Data", run: () => router.push("/settings#data") },
+      { label: "Clear local data", group: "Data", run: () => router.push("/settings#clear-local-data") },
       { label: "Theme: neo-brutalism", group: "Theme", run: () => setTheme("brutal") },
       { label: "Theme: playful", group: "Theme", run: () => setTheme("playful") },
       ...themeCatalog[theme].map((name, index) => ({ label: `Color variant: ${name}`, group: "Theme", run: () => setVariant(index) })),
-      { label: "Mode: time", group: "Test", run: () => router.push("/?mode=time&value=30&seed=1987031") },
-      { label: "Mode: words", group: "Test", run: () => router.push("/?mode=words&value=25&seed=1987031") },
-      { label: "Mode: quote", group: "Test", run: () => router.push("/?mode=quote&value=short&seed=1987031") },
+      ...([15, 30, 60, 120] as const).map((value) => ({ label: `Time ${value}s`, group: "Test", run: () => router.push(`/?mode=time&value=${value}&seed=1987031`) })),
+      ...([10, 25, 50, 100] as const).map((value) => ({ label: `Words ${value}`, group: "Test", run: () => router.push(`/?mode=words&value=${value}&seed=1987031`) })),
+      ...(["short", "medium", "long"] as const).map((value) => ({ label: `Quote: ${value}`, group: "Test", run: () => router.push(`/?mode=quote&value=${value}&seed=1987031`) })),
       { label: "Mode: zen", group: "Test", run: () => router.push("/?mode=zen&value=free&seed=1987031") },
       ...(["line", "block", "underline", "outline"] as const).map((value) => ({ label: `Caret: ${value}`, group: "Typing", run: () => setSetting("caretStyle", value) })),
       ...(["theme", "space", "jetbrains", "plex"] as const).map((value) => ({ label: `Typing font: ${value}`, group: "Typing", run: () => setSetting("typingFont", value) })),
@@ -117,6 +118,23 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     }
   }
 
+  function trapDialogFocus(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(
+      dialogRef.current?.querySelectorAll<HTMLElement>("input, button:not([disabled])") ?? [],
+    );
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   if (!open) return null;
 
   return (
@@ -127,7 +145,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         aria-label="Close command palette"
         onClick={() => onOpenChange(false)}
       />
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-label="Command palette">
+      <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={trapDialogFocus}>
         <label className={styles.searchLabel}>
           <span className={styles.searchIcon}>⌕</span>
           <input

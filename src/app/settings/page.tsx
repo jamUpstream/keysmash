@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { getVariantNames, useTheme } from "@/components/theme/theme-provider";
 import { appearanceStorageKey } from "@/components/theme/theme-config";
@@ -26,6 +26,10 @@ export default function SettingsPage() {
   const variants = getVariantNames(theme);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    if (window.location.hash === "#clear-local-data") dialogRef.current?.showModal();
+  }, []);
 
   function selected<Key extends keyof AppSettings>(key: Key, value: AppSettings[Key]) {
     return settings[key] === value ? styles.selected : undefined;

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
+import { useTheme } from "@/components/theme/theme-provider";
 import { localStore } from "@/data/local/local-store";
 import { isTypingResult, type TypingResult } from "@/data/types";
+import { useSettings } from "@/features/settings/settings-provider";
 
 import { sessionResultKey } from "./result-factory";
 import styles from "./results-screen.module.css";
@@ -103,7 +106,58 @@ function ResultChart({ result }: { result: TypingResult }) {
   );
 }
 
-function Metric({ label, value }: { label: string; value: string | number }) {
+function CountUp({
+  value,
+  decimals = 0,
+  suffix = "",
+  reducedMotion,
+}: {
+  value: number;
+  decimals?: number;
+  suffix?: string;
+  reducedMotion: boolean;
+}) {
+  const [display, setDisplay] = useState(reducedMotion ? value : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      const frame = requestAnimationFrame(() => setDisplay(value));
+      return () => cancelAnimationFrame(frame);
+    }
+    let frame = 0;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / 700);
+      setDisplay(value * (1 - (1 - progress) ** 3));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [reducedMotion, value]);
+
+  return <>{display.toFixed(decimals)}{suffix}</>;
+}
+
+function Confetti({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <div className={styles.confetti} aria-hidden="true">
+      {Array.from({ length: 46 }, (_, index) => {
+        const angle = (index * 137.5 * Math.PI) / 180;
+        const distance = 145 + (index % 7) * 24;
+        const style = {
+          "--confetti-x": `${Math.cos(angle) * distance}px`,
+          "--confetti-y": `${Math.sin(angle) * distance - 110}px`,
+          "--confetti-turn": `${180 + (index % 5) * 90}deg`,
+          "--confetti-delay": `${(index % 6) * 18}ms`,
+        } as CSSProperties;
+        return <i key={index} data-color={index % 4} style={style} />;
+      })}
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className={styles.metric}>
       <span>{label}</span>
@@ -113,6 +167,9 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 }
 
 function ResultView({ result }: { result: TypingResult }) {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const { settings } = useSettings();
   const [stripVisible, setStripVisible] = useState(false);
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
@@ -138,6 +195,24 @@ function ResultView({ result }: { result: TypingResult }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  useEffect(() => {
+    const handleNextTest = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Tab"
+        || event.altKey
+        || event.ctrlKey
+        || event.metaKey
+        || event.shiftKey
+        || (event.target instanceof HTMLElement
+          && event.target.closest("a, button, input, textarea, select, [contenteditable='true']"))
+      ) return;
+      event.preventDefault();
+      router.push(nextHref);
+    };
+    window.addEventListener("keydown", handleNextTest);
+    return () => window.removeEventListener("keydown", handleNextTest);
+  }, [nextHref, router]);
+
   const summary = useMemo(
     () => `${Math.round(result.metrics.wpm)} words per minute, ${result.metrics.accuracy.toFixed(1)} percent accuracy, ${result.metrics.consistency.toFixed(1)} percent consistency.`,
     [result],
@@ -145,6 +220,11 @@ function ResultView({ result }: { result: TypingResult }) {
 
   return (
     <div className={styles.page}>
+      <Confetti
+        visible={theme === "playful"
+          && !settings.reducedMotion
+          && (result.isPersonalBest || result.metrics.accuracy >= 100)}
+      />
       <p className={styles.srOnly} aria-live="polite">{summary}</p>
       {stripVisible ? (
         <aside className={styles.syncStrip} aria-label="Guest account notice">
@@ -179,19 +259,19 @@ function ResultView({ result }: { result: TypingResult }) {
           <div className={styles.wpmCard}>
             {result.isPersonalBest ? <span className={styles.pbBadge}>new pb!</span> : null}
             <span>wpm</span>
-            <strong>{Math.round(result.metrics.wpm)}</strong>
+            <strong><CountUp value={result.metrics.wpm} reducedMotion={settings.reducedMotion} /></strong>
             <small>words per minute</small>
           </div>
           <div className={styles.secondaryScores}>
-            <div><span>raw</span><strong>{Math.round(result.metrics.raw)}</strong></div>
-            <div><span>accuracy</span><strong>{result.metrics.accuracy.toFixed(1)}%</strong></div>
+            <div><span>raw</span><strong><CountUp value={result.metrics.raw} reducedMotion={settings.reducedMotion} /></strong></div>
+            <div><span>accuracy</span><strong><CountUp value={result.metrics.accuracy} decimals={1} suffix="%" reducedMotion={settings.reducedMotion} /></strong></div>
           </div>
         </section>
         <ResultChart result={result} />
       </div>
 
       <section className={styles.metrics} aria-label="Detailed results">
-        <Metric label="consistency" value={`${result.metrics.consistency.toFixed(1)}%`} />
+        <Metric label="consistency" value={<CountUp value={result.metrics.consistency} decimals={1} suffix="%" reducedMotion={settings.reducedMotion} />} />
         <Metric label="correct" value={result.counts.correct} />
         <Metric label="incorrect" value={result.counts.incorrect} />
         <Metric label="extra" value={result.counts.extra} />
@@ -202,8 +282,8 @@ function ResultView({ result }: { result: TypingResult }) {
       <div className={styles.bottomRow}>
         <p><strong>Saved on this device only.</strong> Clearing browser data removes guest history.</p>
         <div className={styles.actions}>
+          <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
-          <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test →</Link>
         </div>
       </div>
     </div>

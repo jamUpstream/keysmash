@@ -109,6 +109,7 @@ interface WordProps {
   active: boolean;
   caretStyle: CaretStyle;
   smoothCaret: boolean;
+  blinkingCaret: boolean;
 }
 
 const TypingWord = memo(function TypingWord({
@@ -119,6 +120,7 @@ const TypingWord = memo(function TypingWord({
   active,
   caretStyle,
   smoothCaret,
+  blinkingCaret,
 }: WordProps) {
   const targetCharacters = Array.from(target);
   const typedCharacters = Array.from(typed);
@@ -140,7 +142,7 @@ const TypingWord = memo(function TypingWord({
         return (
           <span key={`${expected}-${characterIndex}`}>
             {active && caretIndex === characterIndex ? (
-              <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
+              <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} data-blinking={blinkingCaret || undefined} />
             ) : null}
             <span className={characterClass}>{entered ?? expected}</span>
           </span>
@@ -149,13 +151,13 @@ const TypingWord = memo(function TypingWord({
       {typedCharacters.slice(targetCharacters.length).map((character, extraIndex) => (
         <span key={`extra-${extraIndex}`}>
           {active && caretIndex === targetCharacters.length + extraIndex ? (
-            <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
+            <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} data-blinking={blinkingCaret || undefined} />
           ) : null}
           <span className={styles.extra}>{character}</span>
         </span>
       ))}
       {active && caretIndex >= Math.max(targetCharacters.length, typedCharacters.length) ? (
-        <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
+        <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} data-blinking={blinkingCaret || undefined} />
       ) : null}
     </span>
   );
@@ -178,6 +180,7 @@ export function TypingTest() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
+  const pendingRestartRef = useRef(false);
   const savedCompletionRef = useRef(new WeakMap<TypingEngine, number>());
   const snapshot = useEngineSnapshot(engine);
   const accessibleTarget = useMemo(
@@ -193,6 +196,7 @@ export function TypingTest() {
   }, []);
 
   const applySession = useCallback((nextSelection: Selection, seed: number, sessionSettings = settings) => {
+    pendingRestartRef.current = false;
     seedRef.current = seed;
     setEngine(createSession(nextSelection, seed, sessionSettings));
     setSelection(nextSelection);
@@ -454,6 +458,12 @@ export function TypingTest() {
   }, [settings.tapeMode, snapshot.currentInput, snapshot.currentWordIndex]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (pendingRestartRef.current && event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      pendingRestartRef.current = false;
+      dispatchCommand({ type: "restart", at: now() });
+      return;
+    }
     const command = commandFromKeyboard(
       {
         key: event.key,
@@ -466,7 +476,12 @@ export function TypingTest() {
       now(),
     );
     if (!command) return;
-    if (command.type === "restart" && !settings.quickRestart) return;
+    if (command.type === "restart" && !settings.quickRestart) {
+      event.preventDefault();
+      pendingRestartRef.current = true;
+      return;
+    }
+    pendingRestartRef.current = false;
     if (
       command.type === "finish" &&
       selection.mode !== "quote" &&
@@ -535,15 +550,14 @@ export function TypingTest() {
   return (
     <div className={styles.page}>
       <p className={styles.mobileNotice}>
-        KEYSMASH works here, but a physical keyboard gives the intended test experience.
+        Keyboard needed. On phone: tap the words, a hidden input opens your keyboard.
       </p>
       <div className={styles.modeRow} aria-label="Test configuration">
-        <div className={styles.segment}>
+        {selection.mode === "time" || selection.mode === "words" ? <div className={styles.segment}>
           <button
             className={settings.punctuation ? styles.selected : undefined}
             type="button"
             aria-pressed={settings.punctuation}
-            disabled={selection.mode === "quote" || selection.mode === "zen"}
             onClick={() => setSetting("punctuation", !settings.punctuation)}
           >
             @ punctuation
@@ -552,12 +566,11 @@ export function TypingTest() {
             className={settings.numbers ? styles.selected : undefined}
             type="button"
             aria-pressed={settings.numbers}
-            disabled={selection.mode === "quote" || selection.mode === "zen"}
             onClick={() => setSetting("numbers", !settings.numbers)}
           >
             # numbers
           </button>
-        </div>
+        </div> : null}
         <div className={styles.segment}>
           {(["time", "words", "quote", "zen"] as const).map((mode) => (
             <button
@@ -711,6 +724,7 @@ export function TypingTest() {
                   status={word.status}
                   caretStyle={settings.caretStyle}
                   smoothCaret={settings.smoothCaret}
+                  blinkingCaret={snapshot.status === "idle"}
                   active={
                     index === snapshot.currentWordIndex &&
                     snapshot.status !== "finished"
@@ -741,11 +755,7 @@ export function TypingTest() {
         <div className={styles.hints}>
           <span><kbd>tab</kbd> restart</span>
           <span><kbd>esc</kbd> commands</span>
-          {selection.mode === "quote" || selection.mode === "zen" ? (
-            <span><kbd>shift</kbd> + <kbd>enter</kbd> finish</span>
-          ) : (
-            <span><kbd>space</kbd> next word</span>
-          )}
+          <span><kbd>shift</kbd> + <kbd>enter</kbd> finish (zen, quote)</span>
           <span><kbd>ctrl</kbd> + <kbd>backspace</kbd> delete word</span>
         </div>
       </section>
