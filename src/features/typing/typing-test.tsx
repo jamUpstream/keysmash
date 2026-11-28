@@ -12,9 +12,21 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { useRouter } from "next/navigation";
 
-import { createTypingEngine, type EngineSnapshot, type TypingEngine } from "@/core/engine";
+import {
+  createTypingEngine,
+  type EngineCommand,
+  type EngineSnapshot,
+  type TypingEngine,
+} from "@/core/engine";
 import { generateTarget } from "@/core/generation";
+import { localStore } from "@/data/local/local-store";
+import type { TypingResult } from "@/data/types";
+import {
+  createResultDraft,
+  sessionResultKey,
+} from "@/features/results/result-factory";
 
 import { commandFromKeyboard, commandsFromText } from "./keyboard";
 import styles from "./typing-test.module.css";
@@ -126,6 +138,7 @@ function now() {
 }
 
 export function TypingTest() {
+  const router = useRouter();
   const [selection, setSelection] = useState<Selection>({ mode: "time", value: 30 });
   const seedRef = useRef(initialSeed);
   const [engine, setEngine] = useState(() => createSession(selection, initialSeed));
@@ -133,6 +146,7 @@ export function TypingTest() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
+  const savedCompletionRef = useRef(new WeakMap<TypingEngine, number>());
   const snapshot = useEngineSnapshot(engine);
   const accessibleTarget = useMemo(
     () => snapshot.targetWords.join(" "),
@@ -146,19 +160,91 @@ export function TypingTest() {
     setFocusLost(false);
   }, []);
 
-  const replaceSession = useCallback((nextSelection: Selection) => {
-    seedRef.current = (seedRef.current + 1) >>> 0;
-    setEngine(createSession(nextSelection, seedRef.current));
+  const applySession = useCallback((nextSelection: Selection, seed: number) => {
+    seedRef.current = seed;
+    setEngine(createSession(nextSelection, seed));
     setSelection(nextSelection);
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }, []);
 
+  const replaceSession = useCallback(
+    (nextSelection: Selection) => {
+      window.history.replaceState({}, "", "/");
+      applySession(nextSelection, (seedRef.current + 1) >>> 0);
+    },
+    [applySession],
+  );
+
+  const saveFinishedSession = useCallback(
+    (finishedEngine: TypingEngine, finishedSnapshot: EngineSnapshot) => {
+      const completion = finishedSnapshot.finishedAt;
+      if (
+        completion === null ||
+        savedCompletionRef.current.get(finishedEngine) === completion
+      ) {
+        return;
+      }
+      savedCompletionRef.current.set(finishedEngine, completion);
+
+      void (async () => {
+        const draft = createResultDraft(
+          finishedSnapshot,
+          crypto.randomUUID(),
+          new Date(),
+        );
+        let result: TypingResult;
+        try {
+          result = await localStore.saveResult(draft);
+        } catch {
+          result = { ...draft, isPersonalBest: false };
+        }
+        sessionStorage.setItem(sessionResultKey, JSON.stringify(result));
+        router.push(`/results?test=${encodeURIComponent(result.id)}`);
+      })();
+    },
+    [router],
+  );
+
+  const dispatchCommand = useCallback(
+    (command: EngineCommand) => {
+      const nextSnapshot = engine.dispatch(command);
+      if (nextSnapshot.status === "finished") {
+        saveFinishedSession(engine, nextSnapshot);
+      }
+      return nextSnapshot;
+    },
+    [engine, saveFinishedSession],
+  );
+
   const dispatchText = useCallback(
     (text: string) => {
-      for (const command of commandsFromText(text, now)) engine.dispatch(command);
+      for (const command of commandsFromText(text, now)) dispatchCommand(command);
     },
-    [engine],
+    [dispatchCommand],
   );
+
+  useEffect(() => {
+    const parameters = new URLSearchParams(window.location.search);
+    const mode = parameters.get("mode");
+    const value = Number(parameters.get("value"));
+    const seed = Number(parameters.get("seed"));
+    const validValue =
+      mode === "time"
+        ? timeOptions.includes(value as (typeof timeOptions)[number])
+        : mode === "words" &&
+          wordOptions.includes(value as (typeof wordOptions)[number]);
+    if (
+      (mode === "time" || mode === "words") &&
+      validValue &&
+      Number.isSafeInteger(seed) &&
+      seed >= 0
+    ) {
+      const frame = requestAnimationFrame(() => {
+        applySession({ mode, value }, seed >>> 0);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [applySession]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(focusInput);
@@ -168,11 +254,11 @@ export function TypingTest() {
   useEffect(() => {
     if (snapshot.status !== "running") return;
     const interval = window.setInterval(
-      () => engine.dispatch({ type: "tick", at: now() }),
+      () => dispatchCommand({ type: "tick", at: now() }),
       100,
     );
     return () => window.clearInterval(interval);
-  }, [engine, snapshot.status]);
+  }, [dispatchCommand, snapshot.status]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -226,12 +312,12 @@ export function TypingTest() {
       if (!command || command.type === "restart") return;
       event.preventDefault();
       focusInput();
-      engine.dispatch(command);
+      dispatchCommand(command);
     }
 
     window.addEventListener("keydown", recoverTypingFocus);
     return () => window.removeEventListener("keydown", recoverTypingFocus);
-  }, [engine, focusInput]);
+  }, [dispatchCommand, focusInput]);
 
   useEffect(() => {
     let frame = 0;
@@ -269,7 +355,7 @@ export function TypingTest() {
     );
     if (!command) return;
     event.preventDefault();
-    engine.dispatch(command);
+    dispatchCommand(command);
   }
 
   function handleInput(event: FormEvent<HTMLTextAreaElement>) {
@@ -283,7 +369,7 @@ export function TypingTest() {
     const inputEvent = event.nativeEvent as InputEvent;
     if (inputEvent.inputType !== "deleteContentBackward" || composingRef.current) return;
     event.preventDefault();
-    engine.dispatch({ type: "backspace", at: now() });
+    dispatchCommand({ type: "backspace", at: now() });
   }
 
   function handleStagePointerDown(event: PointerEvent<HTMLElement>) {
