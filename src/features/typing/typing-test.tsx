@@ -371,6 +371,19 @@ export function TypingTest() {
     return () => window.removeEventListener("pageshow", refreshRestoredVisit);
   }, [applySession, selection]);
 
+  useEffect(() => {
+    const refreshReturnedTab = () => {
+      if (
+        document.visibilityState === "visible"
+        && engine.getSnapshot().status === "idle"
+      ) {
+        applySession(selection, createVisitSeed());
+      }
+    };
+    document.addEventListener("visibilitychange", refreshReturnedTab);
+    return () => document.removeEventListener("visibilitychange", refreshReturnedTab);
+  }, [applySession, engine, selection]);
+
   const engineSettingsKey = [
     settings.wordList,
     settings.punctuation,
