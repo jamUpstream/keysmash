@@ -386,6 +386,7 @@ export function TypingTest() {
 
   useEffect(() => {
     function recoverTypingFocus(event: globalThis.KeyboardEvent) {
+      setFocusLost(false);
       if (event.defaultPrevented || document.activeElement === inputRef.current) return;
       const target = event.target;
       if (
@@ -720,7 +721,7 @@ export function TypingTest() {
           </div>
           {focusLost ? (
             <button className={styles.focusOverlay} type="button" onClick={focusInput}>
-              click to focus
+              <span>click here or press any key to focus</span>
             </button>
           ) : null}
         </div>

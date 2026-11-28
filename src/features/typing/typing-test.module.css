@@ -38,7 +38,7 @@
 .incorrect { border-radius: 2px; background: var(--pink); color: var(--accent-ink); text-decoration: underline 2px; text-underline-offset: 0.14em; }
 .extra { border-radius: 2px; background: var(--blue); color: var(--surface); text-decoration: underline 2px wavy; text-underline-offset: 0.14em; }
 .missed { color: color-mix(in srgb, var(--pink) 70%, var(--ink)); text-decoration: line-through 2px; }
-.caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.08em; z-index: 2; }
+.caret { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: -0.08em; z-index: 2; animation: caretBlink 1s steps(1, end) infinite; }
 .caret::after { position: absolute; z-index: -1; top: -0.1em; left: -0.06em; width: 0.72em; height: 1.22em; border: var(--border-width) solid var(--line); border-radius: max(1px, calc(var(--radius) - 12px)); background: var(--yellow); content: ""; }
 .caret[data-style="line"]::after { width: 3px; border: 0; background: var(--pink); }
 .caret[data-style="underline"]::after { top: 1.02em; width: 0.72em; height: 3px; border: 0; background: var(--pink); }
@@ -53,7 +53,8 @@
 .stage[data-tape="true"] .wordsViewport { height: 1.8em; }
 .stage[data-tape="true"] .wordsTrack { width: max-content; white-space: nowrap; }
 .stage[data-hide-live="true"] .liveStat { visibility: hidden; }
-.focusOverlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; width: 100%; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font-size: 1rem; font-weight: 900; text-transform: var(--label-transform); cursor: pointer; }
+.focusOverlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(4px); cursor: pointer; }
+.focusOverlay span { padding: 0.75rem 1.25rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--yellow); color: var(--accent-ink); font: 1.2rem/1.2 var(--font-display); text-transform: var(--label-transform); transform: rotate(-2deg); }
 .progress { height: 1rem; margin-top: var(--space-4); overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .progress i { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--pink) 0 10px, var(--yellow) 10px 20px); transition: width 100ms linear; }
 .hints { display: flex; justify-content: center; gap: var(--space-5); flex-wrap: wrap; margin-top: var(--space-5); font-size: 0.82rem; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
@@ -63,8 +64,10 @@
 
 :global([data-theme="playful"]) .correct { animation: correctPop 160ms cubic-bezier(.2,.8,.2,1); }
 :global([data-theme="playful"]) .incorrect { animation: wrongShake 150ms ease-out; }
+:global([data-reduced-motion="true"]) .caret { animation: none; }
 
 @keyframes caretArrive { from { opacity: .35; transform: translateX(-.22em); } to { opacity: 1; transform: translateX(0); } }
+@keyframes caretBlink { 50% { opacity: 0; } }
 @keyframes correctPop { 50% { transform: scale(1.15); } }
 @keyframes wrongShake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 @keyframes caretWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
@@ -81,4 +84,8 @@
   .liveStat b { font-size: 1.7rem; }
   .startBadge { display: none; }
   .wordsViewport { font-size: 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret { animation: none; }
 }
