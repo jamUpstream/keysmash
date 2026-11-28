@@ -1,6 +1,7 @@
 export type EngineStatus = "idle" | "running" | "finished";
 
 export type StopOnError = "off" | "letter" | "word";
+export type EngineWordList = "english-200" | "english-1k" | "code";
 
 export interface BehaviorConfig {
   freedomMode: boolean;
@@ -17,6 +18,9 @@ export type ModeConfig =
 export type TypingConfig = ModeConfig &
   BehaviorConfig & {
     seed: number;
+    wordList?: EngineWordList;
+    punctuation?: boolean;
+    numbers?: boolean;
   };
 
 export type EngineCommand =

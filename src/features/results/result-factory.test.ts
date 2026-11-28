@@ -50,4 +50,34 @@ describe("createResultDraft", () => {
       /finished/i,
     );
   });
+
+  it("stores quote and zen mode identities for repeatable results", () => {
+    const quote = createTypingEngine({
+      config: {
+        mode: "quote",
+        quoteId: "short-09",
+        seed: 9,
+        freedomMode: false,
+        confidenceMode: false,
+        stopOnError: "off",
+      },
+      targetWords: ["go"],
+    });
+    quote.dispatch({ type: "character", value: "g", at: 100 });
+    quote.dispatch({ type: "character", value: "o", at: 200 });
+    expect(createResultDraft(quote.getSnapshot(), "quote-result").config.value).toBe("short");
+
+    const zen = createTypingEngine({
+      config: {
+        mode: "zen",
+        seed: 10,
+        freedomMode: false,
+        confidenceMode: false,
+        stopOnError: "off",
+      },
+    });
+    zen.dispatch({ type: "character", value: "z", at: 100 });
+    zen.dispatch({ type: "finish", at: 300 });
+    expect(createResultDraft(zen.getSnapshot(), "zen-result").config.value).toBe("free");
+  });
 });

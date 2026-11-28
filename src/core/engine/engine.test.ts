@@ -266,4 +266,19 @@ describe("typing engine", () => {
       engine.dispatch({ type: "character", value: "k", at: 9 }),
     ).toThrow(/monotonic/i);
   });
+
+  it("bounds custom time and word tests", () => {
+    expect(() =>
+      createTypingEngine({
+        config: { mode: "time", durationSeconds: 301, seed: 1, ...behavior },
+        targetWords: ["go"],
+      }),
+    ).toThrow(/1 to 300/i);
+    expect(() =>
+      createTypingEngine({
+        config: wordsConfig(1_001),
+        targetWords: Array.from({ length: 1_001 }, () => "go"),
+      }),
+    ).toThrow(/1 to 1000/i);
+  });
 });

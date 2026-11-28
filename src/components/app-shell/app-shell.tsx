@@ -24,6 +24,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       const commandShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
       if (event.key === "Escape" || commandShortcut) {
+        if (
+          event.key === "Escape" &&
+          event.target instanceof Element &&
+          event.target.closest("dialog[open]")
+        ) {
+          return;
+        }
         event.preventDefault();
         setPaletteOpen((open) => !open);
       }

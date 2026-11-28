@@ -4,14 +4,16 @@ import type {
   TypingMetrics,
 } from "@/core/engine";
 
-export type ResultMode = "time" | "words";
+export type ResultMode = "time" | "words" | "quote" | "zen";
 
 export interface ResultConfig {
   mode: ResultMode;
-  value: number;
+  value: number | string;
   seed: number;
-  wordList: "english-200";
+  wordList: "english-200" | "english-1k" | "code";
   generatorVersion: number;
+  punctuation?: boolean;
+  numbers?: boolean;
 }
 
 export interface TypingResult {
@@ -51,7 +53,18 @@ function hasFiniteNumbers(value: unknown, keys: readonly string[]) {
 export function isTypingResult(value: unknown): value is TypingResult {
   if (!isRecord(value) || !isRecord(value.config)) return false;
   const config = value.config;
-  const validMode = config.mode === "time" || config.mode === "words";
+  const validMode =
+    config.mode === "time" ||
+    config.mode === "words" ||
+    config.mode === "quote" ||
+    config.mode === "zen";
+  const validValue =
+    (typeof config.value === "number" && Number.isFinite(config.value)) ||
+    typeof config.value === "string";
+  const validWordList =
+    config.wordList === "english-200" ||
+    config.wordList === "english-1k" ||
+    config.wordList === "code";
   const validSamples =
     Array.isArray(value.samples) &&
     value.samples.every((sample) =>
@@ -68,10 +81,12 @@ export function isTypingResult(value: unknown): value is TypingResult {
     typeof value.durationMs === "number" &&
     Number.isFinite(value.durationMs) &&
     validMode &&
-    typeof config.value === "number" &&
+    validValue &&
     typeof config.seed === "number" &&
-    config.wordList === "english-200" &&
+    validWordList &&
     typeof config.generatorVersion === "number" &&
+    (config.punctuation === undefined || typeof config.punctuation === "boolean") &&
+    (config.numbers === undefined || typeof config.numbers === "boolean") &&
     hasFiniteNumbers(value.metrics, ["wpm", "raw", "accuracy", "consistency"]) &&
     hasFiniteNumbers(value.counts, ["correct", "incorrect", "extra", "missed"]) &&
     validSamples &&
@@ -80,6 +95,6 @@ export function isTypingResult(value: unknown): value is TypingResult {
   );
 }
 
-export function resultModeKey(mode: ResultMode, value: number) {
+export function resultModeKey(mode: ResultMode, value: number | string) {
   return `${mode}:${value}`;
 }

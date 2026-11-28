@@ -82,7 +82,7 @@ export class LocalStore implements ResultStore {
     return values.at(-1);
   }
 
-  async getPersonalBest(mode: ResultMode, value: number) {
+  async getPersonalBest(mode: ResultMode, value: number | string) {
     const values = (await (
       await this.getDatabase()
     ).getAllFromIndex("results", "by-mode-key", resultModeKey(mode, value))).filter(

@@ -5,6 +5,7 @@ export interface KeyboardInput {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  shiftKey: boolean;
   isComposing: boolean;
 }
 
@@ -14,6 +15,7 @@ export function commandFromKeyboard(
 ): EngineCommand | null {
   if (input.isComposing) return null;
   if (input.key === "Tab") return { type: "restart", at };
+  if (input.key === "Enter" && input.shiftKey) return { type: "finish", at };
   if (input.key === "Backspace") {
     return { type: "backspace", control: input.ctrlKey || input.metaKey, at };
   }

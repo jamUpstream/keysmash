@@ -28,6 +28,20 @@ a { color: inherit; }
 
 ::selection { color: #111113; background: var(--pink); }
 
+[data-typing-font="theme"] { --font-typing-selected: var(--font-type); }
+[data-typing-font="space"] { --font-typing-selected: var(--font-space-mono), ui-monospace, monospace; }
+[data-typing-font="jetbrains"] { --font-typing-selected: var(--font-jetbrains-mono), ui-monospace, monospace; }
+[data-typing-font="plex"] { --font-typing-selected: var(--font-plex-mono), ui-monospace, monospace; }
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

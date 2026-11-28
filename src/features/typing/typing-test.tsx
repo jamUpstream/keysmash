@@ -14,56 +14,79 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { useTheme } from "@/components/theme/theme-provider";
 import {
   createTypingEngine,
   type EngineCommand,
   type EngineSnapshot,
   type TypingEngine,
 } from "@/core/engine";
-import { generateTarget } from "@/core/generation";
+import {
+  generateTarget,
+  quoteToTarget,
+  selectQuote,
+} from "@/core/generation";
+import type { QuoteLength } from "@/core/word-lists/quotes";
 import { localStore } from "@/data/local/local-store";
 import type { TypingResult } from "@/data/types";
 import {
   createResultDraft,
   sessionResultKey,
 } from "@/features/results/result-factory";
+import type { AppSettings, CaretStyle } from "@/features/settings/settings-config";
+import { useSettings } from "@/features/settings/settings-provider";
 
 import { commandFromKeyboard, commandsFromText } from "./keyboard";
+import { playTypingSound } from "./typing-sound";
 import styles from "./typing-test.module.css";
 
-type TestMode = "time" | "words";
-type CaretStyle = "line" | "block" | "underline" | "outline";
-
-interface Selection {
-  mode: TestMode;
-  value: number;
-}
+type Selection =
+  | { mode: "time"; value: number }
+  | { mode: "words"; value: number }
+  | { mode: "quote"; value: QuoteLength }
+  | { mode: "zen"; value: "free" };
 
 const timeOptions = [15, 30, 60, 120] as const;
 const wordOptions = [10, 25, 50, 100] as const;
+const quoteOptions: readonly QuoteLength[] = ["short", "medium", "long"];
 const initialSeed = 1_987_031;
-const caretStyle: CaretStyle = "block";
 
-function createSession(selection: Selection, seed: number) {
-  const targetCount =
-    selection.mode === "time" ? Math.max(120, selection.value * 6) : selection.value;
-  const targetWords = generateTarget({
-    list: "english-200",
-    count: targetCount,
-    seed,
-  });
+function createSession(selection: Selection, seed: number, settings: AppSettings) {
   const shared = {
     seed,
-    freedomMode: false,
-    confidenceMode: false,
-    stopOnError: "off" as const,
+    freedomMode: settings.freedomMode,
+    confidenceMode: settings.confidenceMode,
+    stopOnError: settings.stopOnError,
+    wordList: settings.wordList,
+    punctuation: settings.punctuation,
+    numbers: settings.numbers,
   };
 
+  if (selection.mode === "quote") {
+    const quote = selectQuote(selection.value, seed);
+    return createTypingEngine({
+      config: { mode: "quote", quoteId: quote.id, ...shared },
+      targetWords: quoteToTarget(quote),
+    });
+  }
+  if (selection.mode === "zen") {
+    return createTypingEngine({ config: { mode: "zen", ...shared } });
+  }
+
+  const targetCount = selection.mode === "time"
+    ? Math.max(120, selection.value * 6)
+    : selection.value;
+  const targetWords = generateTarget({
+    list: settings.wordList,
+    count: targetCount,
+    seed,
+    punctuation: settings.punctuation,
+    numbers: settings.numbers,
+  });
   return createTypingEngine({
-    config:
-      selection.mode === "time"
-        ? { mode: "time", durationSeconds: selection.value, ...shared }
-        : { mode: "words", wordCount: selection.value, ...shared },
+    config: selection.mode === "time"
+      ? { mode: "time", durationSeconds: selection.value, ...shared }
+      : { mode: "words", wordCount: selection.value, ...shared },
     targetWords,
   });
 }
@@ -83,6 +106,8 @@ interface WordProps {
   typed: string;
   status: EngineSnapshot["words"][number]["status"];
   active: boolean;
+  caretStyle: CaretStyle;
+  smoothCaret: boolean;
 }
 
 const TypingWord = memo(function TypingWord({
@@ -91,6 +116,8 @@ const TypingWord = memo(function TypingWord({
   typed,
   status,
   active,
+  caretStyle,
+  smoothCaret,
 }: WordProps) {
   const targetCharacters = Array.from(target);
   const typedCharacters = Array.from(typed);
@@ -112,7 +139,7 @@ const TypingWord = memo(function TypingWord({
         return (
           <span key={`${expected}-${characterIndex}`}>
             {active && caretIndex === characterIndex ? (
-              <i className={styles.caret} data-style={caretStyle} />
+              <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
             ) : null}
             <span className={characterClass}>{entered ?? expected}</span>
           </span>
@@ -121,13 +148,13 @@ const TypingWord = memo(function TypingWord({
       {typedCharacters.slice(targetCharacters.length).map((character, extraIndex) => (
         <span key={`extra-${extraIndex}`}>
           {active && caretIndex === targetCharacters.length + extraIndex ? (
-            <i className={styles.caret} data-style={caretStyle} />
+            <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
           ) : null}
           <span className={styles.extra}>{character}</span>
         </span>
       ))}
       {active && caretIndex >= Math.max(targetCharacters.length, typedCharacters.length) ? (
-        <i className={styles.caret} data-style={caretStyle} />
+        <i className={`${styles.caret} ${smoothCaret ? styles.smoothCaret : ""}`} data-style={caretStyle} />
       ) : null}
     </span>
   );
@@ -139,18 +166,22 @@ function now() {
 
 export function TypingTest() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const { settings, setSetting } = useSettings();
   const [selection, setSelection] = useState<Selection>({ mode: "time", value: 30 });
   const seedRef = useRef(initialSeed);
-  const [engine, setEngine] = useState(() => createSession(selection, initialSeed));
+  const [engine, setEngine] = useState(() => createSession(selection, initialSeed, settings));
   const [focusLost, setFocusLost] = useState(false);
+  const [customMode, setCustomMode] = useState<"time" | "words" | null>(null);
+  const [customValue, setCustomValue] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
   const savedCompletionRef = useRef(new WeakMap<TypingEngine, number>());
   const snapshot = useEngineSnapshot(engine);
   const accessibleTarget = useMemo(
-    () => snapshot.targetWords.join(" "),
-    [snapshot.targetWords],
+    () => selection.mode === "zen" ? "Free typing area" : snapshot.targetWords.join(" "),
+    [selection.mode, snapshot.targetWords],
   );
   const visibleStart = Math.max(0, snapshot.currentWordIndex - 30);
   const visibleWords = snapshot.words.slice(visibleStart, visibleStart + 100);
@@ -160,12 +191,13 @@ export function TypingTest() {
     setFocusLost(false);
   }, []);
 
-  const applySession = useCallback((nextSelection: Selection, seed: number) => {
+  const applySession = useCallback((nextSelection: Selection, seed: number, sessionSettings = settings) => {
     seedRef.current = seed;
-    setEngine(createSession(nextSelection, seed));
+    setEngine(createSession(nextSelection, seed, sessionSettings));
     setSelection(nextSelection);
+    setCustomMode(null);
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
-  }, []);
+  }, [settings]);
 
   const replaceSession = useCallback(
     (nextSelection: Selection) => {
@@ -207,13 +239,26 @@ export function TypingTest() {
 
   const dispatchCommand = useCallback(
     (command: EngineCommand) => {
+      const before = engine.getSnapshot();
+      let correct = true;
+      if (command.type === "character" && before.config.mode !== "zen") {
+        correct = command.value === before.targetWords[before.currentWordIndex]?.[before.currentInput.length];
+      } else if (command.type === "space" && before.config.mode !== "zen") {
+        correct = before.currentInput === before.targetWords[before.currentWordIndex];
+      }
       const nextSnapshot = engine.dispatch(command);
+      if (
+        settings.sound &&
+        (command.type === "character" || command.type === "space")
+      ) {
+        playTypingSound(settings.soundPack, theme, correct);
+      }
       if (nextSnapshot.status === "finished") {
         saveFinishedSession(engine, nextSnapshot);
       }
       return nextSnapshot;
     },
-    [engine, saveFinishedSession],
+    [engine, saveFinishedSession, settings.sound, settings.soundPack, theme],
   );
 
   const dispatchText = useCallback(
@@ -226,25 +271,72 @@ export function TypingTest() {
   useEffect(() => {
     const parameters = new URLSearchParams(window.location.search);
     const mode = parameters.get("mode");
-    const value = Number(parameters.get("value"));
+    const rawValue = parameters.get("value");
+    const rawList = parameters.get("list");
+    const requestedSettings: AppSettings = {
+      ...settings,
+      wordList:
+        rawList === "english-200" || rawList === "english-1k" || rawList === "code"
+          ? rawList
+          : settings.wordList,
+      punctuation: parameters.has("punct")
+        ? parameters.get("punct") === "true"
+        : settings.punctuation,
+      numbers: parameters.has("nums")
+        ? parameters.get("nums") === "true"
+        : settings.numbers,
+    };
+    const value = Number(rawValue);
     const seed = Number(parameters.get("seed"));
-    const validValue =
-      mode === "time"
-        ? timeOptions.includes(value as (typeof timeOptions)[number])
-        : mode === "words" &&
-          wordOptions.includes(value as (typeof wordOptions)[number]);
+    let nextSelection: Selection | undefined;
+    if (mode === "time" && Number.isInteger(value) && value >= 1 && value <= 300) {
+      nextSelection = { mode, value };
+    } else if (mode === "words" && Number.isInteger(value) && value >= 1 && value <= 1_000) {
+      nextSelection = { mode, value };
+    } else if (mode === "quote" && quoteOptions.includes(rawValue as QuoteLength)) {
+      nextSelection = { mode, value: rawValue as QuoteLength };
+    } else if (mode === "zen") {
+      nextSelection = { mode, value: "free" };
+    }
     if (
-      (mode === "time" || mode === "words") &&
-      validValue &&
+      nextSelection &&
       Number.isSafeInteger(seed) &&
       seed >= 0
     ) {
       const frame = requestAnimationFrame(() => {
-        applySession({ mode, value }, seed >>> 0);
+        applySession(nextSelection, seed >>> 0, requestedSettings);
       });
+      if (requestedSettings.wordList !== settings.wordList) {
+        setSetting("wordList", requestedSettings.wordList);
+      }
+      if (requestedSettings.punctuation !== settings.punctuation) {
+        setSetting("punctuation", requestedSettings.punctuation);
+      }
+      if (requestedSettings.numbers !== settings.numbers) {
+        setSetting("numbers", requestedSettings.numbers);
+      }
       return () => cancelAnimationFrame(frame);
     }
-  }, [applySession]);
+  }, [applySession, setSetting, settings]);
+
+  const engineSettingsKey = [
+    settings.wordList,
+    settings.punctuation,
+    settings.numbers,
+    settings.freedomMode,
+    settings.confidenceMode,
+    settings.stopOnError,
+  ].join(":");
+  const previousEngineSettings = useRef(engineSettingsKey);
+
+  useEffect(() => {
+    if (previousEngineSettings.current === engineSettingsKey) return;
+    previousEngineSettings.current = engineSettingsKey;
+    const frame = requestAnimationFrame(() => {
+      setEngine(createSession(selection, seedRef.current, settings));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [engineSettingsKey, selection, settings]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(focusInput);
@@ -305,11 +397,17 @@ export function TypingTest() {
           ctrlKey: event.ctrlKey,
           metaKey: event.metaKey,
           altKey: event.altKey,
+          shiftKey: event.shiftKey,
           isComposing: event.isComposing,
         },
         now(),
       );
-      if (!command || command.type === "restart") return;
+      if (
+        !command ||
+        (command.type === "restart" && !settings.quickRestart) ||
+        command.type === "restart" ||
+        (command.type === "finish" && selection.mode !== "quote" && selection.mode !== "zen")
+      ) return;
       event.preventDefault();
       focusInput();
       dispatchCommand(command);
@@ -317,7 +415,7 @@ export function TypingTest() {
 
     window.addEventListener("keydown", recoverTypingFocus);
     return () => window.removeEventListener("keydown", recoverTypingFocus);
-  }, [dispatchCommand, focusInput]);
+  }, [dispatchCommand, focusInput, selection.mode, settings.quickRestart]);
 
   useEffect(() => {
     let frame = 0;
@@ -329,9 +427,17 @@ export function TypingTest() {
           `[data-word-index="${snapshot.currentWordIndex}"]`,
         );
         if (!track || !activeWord) return;
-        const lineHeight = Number.parseFloat(getComputedStyle(track).lineHeight);
-        const offset = Math.max(0, activeWord.offsetTop - lineHeight * 2);
-        track.style.setProperty("--words-shift", `${-offset}px`);
+        if (settings.tapeMode) {
+          const viewportWidth = track.parentElement?.clientWidth ?? track.clientWidth;
+          const offset = Math.max(0, activeWord.offsetLeft - viewportWidth * 0.35);
+          track.style.setProperty("--words-shift-x", `${-offset}px`);
+          track.style.setProperty("--words-shift", "0px");
+        } else {
+          const lineHeight = Number.parseFloat(getComputedStyle(track).lineHeight);
+          const offset = Math.max(0, activeWord.offsetTop - lineHeight * 2);
+          track.style.setProperty("--words-shift-x", "0px");
+          track.style.setProperty("--words-shift", `${-offset}px`);
+        }
       });
     };
     alignActiveWord();
@@ -340,7 +446,7 @@ export function TypingTest() {
       window.removeEventListener("resize", alignActiveWord);
       cancelAnimationFrame(frame);
     };
-  }, [snapshot.currentInput, snapshot.currentWordIndex]);
+  }, [settings.tapeMode, snapshot.currentInput, snapshot.currentWordIndex]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     const command = commandFromKeyboard(
@@ -349,11 +455,18 @@ export function TypingTest() {
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
         altKey: event.altKey,
+        shiftKey: event.shiftKey,
         isComposing: event.nativeEvent.isComposing,
       },
       now(),
     );
     if (!command) return;
+    if (command.type === "restart" && !settings.quickRestart) return;
+    if (
+      command.type === "finish" &&
+      selection.mode !== "quote" &&
+      selection.mode !== "zen"
+    ) return;
     event.preventDefault();
     dispatchCommand(command);
   }
@@ -376,20 +489,37 @@ export function TypingTest() {
     if (!(event.target as HTMLElement).closest("button")) focusInput();
   }
 
-  const modeOptions = selection.mode === "time" ? timeOptions : wordOptions;
-  const elapsedRatio =
-    selection.mode === "time"
-      ? snapshot.elapsedMs / (selection.value * 1_000)
-      : snapshot.status === "finished"
-        ? 1
-        : snapshot.currentWordIndex / selection.value;
+  function submitCustomValue(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!customMode) return;
+    const value = Number(customValue);
+    const maximum = customMode === "time" ? 300 : 1_000;
+    if (!Number.isInteger(value) || value < 1 || value > maximum) return;
+    replaceSession({ mode: customMode, value });
+  }
+
+  const elapsedRatio = selection.mode === "time"
+    ? snapshot.elapsedMs / (selection.value * 1_000)
+    : selection.mode === "words"
+      ? snapshot.status === "finished" ? 1 : snapshot.currentWordIndex / selection.value
+      : selection.mode === "quote"
+        ? snapshot.status === "finished" ? 1 : snapshot.currentWordIndex / snapshot.targetWords.length
+        : 0;
   const progress = Math.min(100, Math.max(0, elapsedRatio * 100));
-  const counter =
-    selection.mode === "time"
-      ? Math.max(0, Math.ceil(selection.value - snapshot.elapsedMs / 1_000))
-      : snapshot.status === "finished"
-        ? 0
-        : selection.value - snapshot.currentWordIndex;
+  const counter = selection.mode === "time"
+    ? Math.max(0, Math.ceil(selection.value - snapshot.elapsedMs / 1_000))
+    : selection.mode === "words"
+      ? snapshot.status === "finished" ? 0 : selection.value - snapshot.currentWordIndex
+      : selection.mode === "quote"
+        ? `${Math.min(snapshot.targetWords.length, snapshot.currentWordIndex + (snapshot.status === "finished" ? 1 : 0))}/${snapshot.targetWords.length}`
+        : Math.floor(snapshot.elapsedMs / 1_000);
+  const counterLabel = selection.mode === "time"
+    ? "seconds"
+    : selection.mode === "words"
+      ? "words left"
+      : selection.mode === "quote"
+        ? "quote words"
+        : "seconds free";
   const statusLabel =
     snapshot.status === "idle"
       ? "start typing"
@@ -404,47 +534,118 @@ export function TypingTest() {
       </p>
       <div className={styles.modeRow} aria-label="Test configuration">
         <div className={styles.segment}>
-          <button type="button" disabled title="Available in milestone E">
+          <button
+            className={settings.punctuation ? styles.selected : undefined}
+            type="button"
+            aria-pressed={settings.punctuation}
+            disabled={selection.mode === "quote" || selection.mode === "zen"}
+            onClick={() => setSetting("punctuation", !settings.punctuation)}
+          >
             @ punctuation
           </button>
-          <button type="button" disabled title="Available in milestone E">
+          <button
+            className={settings.numbers ? styles.selected : undefined}
+            type="button"
+            aria-pressed={settings.numbers}
+            disabled={selection.mode === "quote" || selection.mode === "zen"}
+            onClick={() => setSetting("numbers", !settings.numbers)}
+          >
             # numbers
           </button>
         </div>
         <div className={styles.segment}>
-          {(["time", "words"] as const).map((mode) => (
+          {(["time", "words", "quote", "zen"] as const).map((mode) => (
             <button
               className={selection.mode === mode ? styles.selected : undefined}
               type="button"
               aria-pressed={selection.mode === mode}
               key={mode}
-              onClick={() =>
-                replaceSession({ mode, value: mode === "time" ? 30 : 25 })
-              }
+              onClick={() => {
+                const next = mode === "time"
+                  ? { mode, value: 30 } as const
+                  : mode === "words"
+                    ? { mode, value: 25 } as const
+                    : mode === "quote"
+                      ? { mode, value: "short" } as const
+                      : { mode, value: "free" } as const;
+                replaceSession(next);
+              }}
             >
               {mode}
             </button>
           ))}
-          <button type="button" disabled title="Available in milestone E">quote</button>
-          <button type="button" disabled title="Available in milestone E">zen</button>
         </div>
-        <div className={styles.segment}>
-          {modeOptions.map((value) => (
-            <button
-              className={selection.value === value ? styles.selected : undefined}
-              type="button"
-              aria-pressed={selection.value === value}
-              key={value}
-              onClick={() => replaceSession({ ...selection, value })}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
+        {selection.mode !== "zen" ? (
+          <div className={styles.segment}>
+            {selection.mode === "quote"
+              ? quoteOptions.map((value) => (
+                  <button
+                    className={selection.value === value ? styles.selected : undefined}
+                    type="button"
+                    aria-pressed={selection.value === value}
+                    key={value}
+                    onClick={() => replaceSession({ mode: "quote", value })}
+                  >
+                    {value}
+                  </button>
+                ))
+              : (selection.mode === "time" ? timeOptions : wordOptions).map((value) => (
+                  <button
+                    className={selection.value === value ? styles.selected : undefined}
+                    type="button"
+                    aria-pressed={selection.value === value}
+                    key={value}
+                    onClick={() => replaceSession({ mode: selection.mode, value })}
+                  >
+                    {value}
+                  </button>
+                ))}
+            {selection.mode === "time" || selection.mode === "words" ? (
+              <button
+                className={
+                  customMode === selection.mode ||
+                  !(selection.mode === "time" ? timeOptions : wordOptions).includes(
+                    selection.value as never,
+                  )
+                    ? styles.selected
+                    : undefined
+                }
+                type="button"
+                aria-expanded={customMode === selection.mode}
+                onClick={() => {
+                  setCustomMode(selection.mode);
+                  setCustomValue(String(selection.value));
+                }}
+              >
+                custom
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {customMode ? (
+          <form className={styles.customForm} onSubmit={submitCustomValue}>
+            <label>
+              <span>{customMode === "time" ? "seconds" : "words"}</span>
+              <input
+                type="number"
+                min="1"
+                max={customMode === "time" ? 300 : 1_000}
+                value={customValue}
+                onChange={(event) => setCustomValue(event.target.value)}
+                autoFocus
+                required
+              />
+            </label>
+            <button type="submit">apply</button>
+          </form>
+        ) : null}
       </div>
 
       <section
         className={styles.stage}
+        data-blind={settings.blindMode}
+        data-tape={settings.tapeMode}
+        data-hide-live={settings.hideLiveStats}
         aria-labelledby="typing-test-title"
         onPointerDown={handleStagePointerDown}
       >
@@ -474,7 +675,7 @@ export function TypingTest() {
         <div className={styles.liveRow}>
           <div className={styles.counterBlock}>
             <strong className={styles.counter}>{counter}</strong>
-            <span>{selection.mode === "time" ? "seconds" : "words left"}</span>
+            <span>{counterLabel}</span>
           </div>
           <div className={styles.liveStat}>
             <b>{Math.round(snapshot.metrics.wpm)}</b><span>wpm</span>
@@ -491,6 +692,9 @@ export function TypingTest() {
           aria-label={accessibleTarget}
         >
           <div ref={trackRef} className={styles.wordsTrack} aria-hidden="true">
+            {selection.mode === "zen" && snapshot.status === "idle" ? (
+              <span className={styles.zenPrompt}>just type. nothing to match.</span>
+            ) : null}
             {visibleWords.map((word, visibleIndex) => {
               const index = visibleStart + visibleIndex;
               return (
@@ -500,6 +704,8 @@ export function TypingTest() {
                   target={word.target}
                   typed={word.typed}
                   status={word.status}
+                  caretStyle={settings.caretStyle}
+                  smoothCaret={settings.smoothCaret}
                   active={
                     index === snapshot.currentWordIndex &&
                     snapshot.status !== "finished"
@@ -515,20 +721,26 @@ export function TypingTest() {
           ) : null}
         </div>
 
-        <div
-          className={styles.progress}
-          role="progressbar"
-          aria-label="Test progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-        >
-          <i style={{ width: `${progress}%` }} />
-        </div>
+        {selection.mode !== "zen" ? (
+          <div
+            className={styles.progress}
+            role="progressbar"
+            aria-label="Test progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+          >
+            <i style={{ width: `${progress}%` }} />
+          </div>
+        ) : null}
         <div className={styles.hints}>
           <span><kbd>tab</kbd> restart</span>
           <span><kbd>esc</kbd> commands</span>
-          <span><kbd>space</kbd> next word</span>
+          {selection.mode === "quote" || selection.mode === "zen" ? (
+            <span><kbd>shift</kbd> + <kbd>enter</kbd> finish</span>
+          ) : (
+            <span><kbd>space</kbd> next word</span>
+          )}
           <span><kbd>ctrl</kbd> + <kbd>backspace</kbd> delete word</span>
         </div>
       </section>

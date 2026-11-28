@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { useTheme } from "@/components/theme/theme-provider";
+import { themeCatalog } from "@/components/theme/theme-config";
+import { useSettings } from "@/features/settings/settings-provider";
 
 import styles from "./command-palette.module.css";
 
@@ -18,9 +20,21 @@ interface Command {
   run: () => void;
 }
 
+function fuzzyMatch(label: string, query: string) {
+  let position = 0;
+  const candidate = label.toLowerCase();
+  for (const character of query) {
+    position = candidate.indexOf(character, position);
+    if (position === -1) return false;
+    position += 1;
+  }
+  return true;
+}
+
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
-  const { setTheme } = useTheme();
+  const { theme, setTheme, setVariant } = useTheme();
+  const { settings, setSetting } = useSettings();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -30,16 +44,42 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       { label: "Go to test", group: "Page", run: () => router.push("/") },
       { label: "Go to stats", group: "Page", run: () => router.push("/stats") },
       { label: "Go to settings", group: "Page", run: () => router.push("/settings") },
+      { label: "Open clear local data", group: "Data", run: () => router.push("/settings#data") },
       { label: "Theme: neo-brutalism", group: "Theme", run: () => setTheme("brutal") },
       { label: "Theme: playful", group: "Theme", run: () => setTheme("playful") },
+      ...themeCatalog[theme].map((name, index) => ({ label: `Color variant: ${name}`, group: "Theme", run: () => setVariant(index) })),
+      { label: "Mode: time", group: "Test", run: () => router.push("/?mode=time&value=30&seed=1987031") },
+      { label: "Mode: words", group: "Test", run: () => router.push("/?mode=words&value=25&seed=1987031") },
+      { label: "Mode: quote", group: "Test", run: () => router.push("/?mode=quote&value=short&seed=1987031") },
+      { label: "Mode: zen", group: "Test", run: () => router.push("/?mode=zen&value=free&seed=1987031") },
+      ...(["line", "block", "underline", "outline"] as const).map((value) => ({ label: `Caret: ${value}`, group: "Typing", run: () => setSetting("caretStyle", value) })),
+      ...(["theme", "space", "jetbrains", "plex"] as const).map((value) => ({ label: `Typing font: ${value}`, group: "Typing", run: () => setSetting("typingFont", value) })),
+      ...(["english-200", "english-1k", "code"] as const).map((value) => ({ label: `Word list: ${value}`, group: "Typing", run: () => setSetting("wordList", value) })),
+      ...(["off", "letter", "word"] as const).map((value) => ({ label: `Stop on error: ${value}`, group: "Behavior", run: () => setSetting("stopOnError", value) })),
+      ...(["theme", "thock", "bubble", "click"] as const).map((value) => ({ label: `Sound pack: ${value}`, group: "Sound", run: () => setSetting("soundPack", value) })),
+      { label: "Font size: smaller", group: "Typing", run: () => setSetting("fontSize", settings.fontSize - 1) },
+      { label: "Font size: larger", group: "Typing", run: () => setSetting("fontSize", settings.fontSize + 1) },
+      { label: "Font size: reset", group: "Typing", run: () => setSetting("fontSize", 30) },
+      { label: "Language: English", group: "Typing", run: () => router.push("/settings") },
+      { label: "Toggle smooth caret", group: "Typing", run: () => setSetting("smoothCaret", !settings.smoothCaret) },
+      { label: "Toggle punctuation", group: "Test", run: () => setSetting("punctuation", !settings.punctuation) },
+      { label: "Toggle numbers", group: "Test", run: () => setSetting("numbers", !settings.numbers) },
+      { label: "Toggle quick restart", group: "Behavior", run: () => setSetting("quickRestart", !settings.quickRestart) },
+      { label: "Toggle blind mode", group: "Behavior", run: () => setSetting("blindMode", !settings.blindMode) },
+      { label: "Toggle confidence mode", group: "Behavior", run: () => setSetting("confidenceMode", !settings.confidenceMode) },
+      { label: "Toggle freedom mode", group: "Behavior", run: () => setSetting("freedomMode", !settings.freedomMode) },
+      { label: "Toggle tape mode", group: "Behavior", run: () => setSetting("tapeMode", !settings.tapeMode) },
+      { label: "Toggle live WPM and accuracy", group: "Behavior", run: () => setSetting("hideLiveStats", !settings.hideLiveStats) },
+      { label: "Toggle reduced motion", group: "Behavior", run: () => setSetting("reducedMotion", !settings.reducedMotion) },
+      { label: "Toggle key sounds", group: "Sound", run: () => setSetting("sound", !settings.sound) },
     ],
-    [router, setTheme],
+    [router, setSetting, setTheme, setVariant, settings, theme],
   );
 
   const matches = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return normalized
-      ? commands.filter((command) => command.label.toLowerCase().includes(normalized))
+      ? commands.filter((command) => fuzzyMatch(command.label, normalized))
       : commands;
   }, [commands, query]);
 

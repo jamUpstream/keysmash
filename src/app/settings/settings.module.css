@@ -13,6 +13,14 @@
 .choice button { padding: 0.45rem 0.65rem; border: 0; border-right: 2px solid var(--line); background: transparent; cursor: pointer; }
 .choice button:last-child { border-right: 0; }
 .choice button.selected { background: var(--yellow); }
+.choice button:hover { background: color-mix(in srgb, var(--yellow) 45%, transparent); }
+.choice button:disabled { color: var(--ink); cursor: default; }
+.switch { display: flex; align-items: center; gap: var(--space-2); min-width: 5rem; padding: 0.3rem 0.55rem; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); text-transform: uppercase; cursor: pointer; }
+.switch i { display: block; width: 1.2rem; height: 1.2rem; border: 2px solid var(--line); border-radius: max(1px, calc(var(--radius) - 8px)); background: var(--muted); transition: transform var(--motion-fast) cubic-bezier(.2,.8,.2,1), background var(--motion-fast) ease-out; }
+.switch[data-on="true"] { background: var(--lime); }
+.switch[data-on="true"] i { background: var(--ink); transform: translateX(3px); }
+.switch span { margin: 0; color: var(--ink); font-size: 0.68rem; }
+.range { width: min(18rem, 40vw); accent-color: var(--pink); cursor: ew-resize; }
 .swatches { display: flex; gap: var(--space-2); }
 .swatch { width: 2.6rem; height: 2.6rem; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); cursor: pointer; }
 .swatch.current { outline: 3px solid var(--pink); outline-offset: 3px; }
@@ -26,6 +34,15 @@
 .swatch[data-swatch="playful-2"] { background: linear-gradient(135deg, #e3f3ff 0 44%, #ffe07a 44% 63%, #ff9ab5 63% 81%, #5fa8ff 81%); }
 .swatch[data-swatch="playful-3"] { background: linear-gradient(135deg, #e9f6dc 0 44%, #ffe27a 44% 63%, #ff9f9f 63% 81%, #7fb5ff 81%); }
 .swatch[data-swatch="playful-4"] { background: linear-gradient(135deg, #261d45 0 44%, #ffd966 44% 63%, #ff8fc0 63% 81%, #8db0ff 81%); }
-.milestoneNote { max-width: 48rem; color: var(--muted); font-size: 0.85rem; }
+.dangerButton { min-height: 2.7rem; padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); cursor: pointer; }
+.dangerButton:active { box-shadow: none; transform: translate(3px, 3px); }
+.status { min-height: 1.2rem; color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 0.8rem; }
+.confirmDialog { width: min(32rem, calc(100% - 2rem)); padding: var(--space-8); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); }
+.confirmDialog::backdrop { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.confirmDialog h2 { margin: 0 0 var(--space-3); font: 1.8rem/1 var(--font-display); text-transform: var(--label-transform); }
+.confirmDialog p { max-width: 55ch; margin: 0 0 var(--space-6); line-height: 1.55; }
+.confirmDialog > div { display: flex; gap: var(--space-3); justify-content: end; }
+.confirmDialog > div > button:not(.dangerButton) { padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.dialogSticker { position: absolute; top: -0.85rem; right: 1.2rem; padding: 0.35rem 0.6rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); transform: rotate(5deg); text-transform: uppercase; }
 
-@media (max-width: 44rem) { .row { grid-template-columns: 1fr; } .choice { width: fit-content; max-width: 100%; overflow-x: auto; } .swatches { flex-wrap: wrap; } }
+@media (max-width: 44rem) { .row { grid-template-columns: 1fr; } .choice { width: fit-content; max-width: 100%; overflow-x: auto; } .swatches { flex-wrap: wrap; } .range { width: min(22rem, 100%); } }

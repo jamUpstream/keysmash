@@ -11,6 +11,7 @@ const input = (key: string, overrides: Partial<KeyboardInput> = {}): KeyboardInp
   ctrlKey: false,
   metaKey: false,
   altKey: false,
+  shiftKey: false,
   isComposing: false,
   ...overrides,
 });
@@ -34,6 +35,13 @@ describe("keyboard command adapter", () => {
     expect(commandFromKeyboard(input("Tab"), 40)).toEqual({
       type: "restart",
       at: 40,
+    });
+  });
+
+  it("maps Shift+Enter to the explicit finish command", () => {
+    expect(commandFromKeyboard(input("Enter", { shiftKey: true }), 45)).toEqual({
+      type: "finish",
+      at: 45,
     });
   });
 

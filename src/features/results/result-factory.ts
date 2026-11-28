@@ -12,14 +12,16 @@ export function createResultDraft(
   if (snapshot.status !== "finished") {
     throw new Error("Only finished sessions can become results.");
   }
-  if (snapshot.config.mode !== "time" && snapshot.config.mode !== "words") {
-    throw new Error("This milestone stores time and words results only.");
-  }
   if (!id) throw new Error("Results require a stable id.");
 
   const mode = snapshot.config.mode;
-  const value =
-    mode === "time" ? snapshot.config.durationSeconds : snapshot.config.wordCount;
+  const value = mode === "time"
+    ? snapshot.config.durationSeconds
+    : mode === "words"
+      ? snapshot.config.wordCount
+      : mode === "quote"
+        ? snapshot.config.quoteId.split("-")[0]
+        : "free";
   const completedAtMs = completedAt.getTime();
 
   return {
@@ -34,8 +36,10 @@ export function createResultDraft(
       mode,
       value,
       seed: snapshot.config.seed,
-      wordList: "english-200",
+      wordList: snapshot.config.wordList ?? "english-200",
       generatorVersion,
+      punctuation: snapshot.config.punctuation ?? false,
+      numbers: snapshot.config.numbers ?? false,
     },
     metrics: { ...snapshot.metrics },
     counts: { ...snapshot.counts },

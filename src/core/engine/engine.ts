@@ -38,16 +38,19 @@ function validateOptions(options: CreateEngineOptions) {
   if (
     options.config.mode === "time" &&
     (!Number.isFinite(options.config.durationSeconds) ||
-      options.config.durationSeconds <= 0)
+      options.config.durationSeconds <= 0 ||
+      options.config.durationSeconds > 300)
   ) {
-    throw new RangeError("Time tests require a positive duration.");
+    throw new RangeError("Time tests require a duration from 1 to 300 seconds.");
   }
 
   if (
     options.config.mode === "words" &&
-    (!Number.isInteger(options.config.wordCount) || options.config.wordCount <= 0)
+    (!Number.isInteger(options.config.wordCount) ||
+      options.config.wordCount <= 0 ||
+      options.config.wordCount > 1_000)
   ) {
-    throw new RangeError("Word tests require a positive integer word count.");
+    throw new RangeError("Word tests require 1 to 1000 words.");
   }
 
   const targets = options.targetWords ?? [];

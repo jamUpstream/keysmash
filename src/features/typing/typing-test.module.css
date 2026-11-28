@@ -7,6 +7,11 @@
 .segment button:hover:not(:disabled), .segment button.selected { background: var(--yellow); }
 .segment button:active:not(:disabled) { transform: translate(2px, 2px); }
 .segment button:disabled { color: color-mix(in srgb, var(--ink) 42%, transparent); cursor: not-allowed; }
+.customForm { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
+.customForm label { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
+.customForm label span { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.customForm input { width: 5rem; min-height: 2.45rem; border: 0; background: transparent; font-family: var(--font-type); font-weight: 700; }
+.customForm button { border: 0; border-left: var(--border-width) solid var(--line); background: var(--lime); cursor: pointer; }
 :global([data-theme="playful"]) .segment { gap: 0.2rem; padding: 0.25rem; }
 :global([data-theme="playful"]) .segment button { border: 0; border-radius: calc(var(--radius) - 7px); }
 .stage { position: relative; padding-top: 0.75rem; }
@@ -22,9 +27,10 @@
 .startBadge { margin-left: auto; align-self: center; padding: 0.55rem 0.9rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: #fffefa; transform: rotate(2deg); }
 .startBadge[data-status="running"] { background: var(--lime); color: var(--ink); }
 .startBadge[data-status="finished"] { background: var(--pink); color: var(--ink); }
-.wordsViewport { position: relative; height: 5.4em; overflow: hidden; color: var(--muted); font: 600 1.8rem/1.8 var(--font-type); cursor: text; }
-.wordsTrack { --words-shift: 0px; transform: translateY(var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
+.wordsViewport { position: relative; height: 5.4em; overflow: hidden; color: var(--muted); font: 600 var(--typing-size, 30px)/1.8 var(--font-typing-selected, var(--font-type)); cursor: text; }
+.wordsTrack { --words-shift: 0px; --words-shift-x: 0px; transform: translate(var(--words-shift-x), var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .word { display: inline-block; margin-right: 0.62em; white-space: nowrap; }
+.zenPrompt { margin-right: 0.6em; color: color-mix(in srgb, var(--muted) 75%, transparent); }
 .word > span { position: relative; }
 .word > span > span { position: relative; z-index: 3; }
 .pendingCharacter { color: var(--muted); }
@@ -37,7 +43,15 @@
 .caret[data-style="line"]::after { width: 3px; border: 0; background: var(--pink); }
 .caret[data-style="underline"]::after { top: 1.02em; width: 0.72em; height: 3px; border: 0; background: var(--pink); }
 .caret[data-style="outline"]::after { background: transparent; }
+.smoothCaret::after { animation: caretArrive var(--motion-fast) cubic-bezier(.2,.8,.2,1) both; }
 :global([data-theme="playful"]) .caret[data-style="block"]::after { border: 0; background: var(--pink); }
+:global([data-theme="playful"]) .caret[data-style="line"]::after { animation: caretWiggle 1.2s ease-in-out infinite; }
+.stage[data-blind="true"] .incorrect { background: transparent; color: var(--ink); text-decoration: none; }
+.stage[data-blind="true"] .extra { background: transparent; color: var(--ink); text-decoration: none; }
+.stage[data-blind="true"] .missed { color: var(--ink); text-decoration: none; }
+.stage[data-tape="true"] .wordsViewport { height: 1.8em; }
+.stage[data-tape="true"] .wordsTrack { width: max-content; white-space: nowrap; }
+.stage[data-hide-live="true"] .liveStat { visibility: hidden; }
 .focusOverlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; width: 100%; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font-size: 1rem; font-weight: 900; text-transform: var(--label-transform); cursor: pointer; }
 .progress { height: 1rem; margin-top: var(--space-4); overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .progress i { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--pink) 0 10px, var(--yellow) 10px 20px); transition: width 100ms linear; }
@@ -45,6 +59,14 @@
 .hints span { display: flex; align-items: center; gap: 0.4rem; }
 .hints kbd { padding: 0.2rem 0.45rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 12px)); box-shadow: 0 2px 0 var(--line); background: var(--surface); font-family: var(--font-type); font-size: 0.72rem; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+:global([data-theme="playful"]) .correct { animation: correctPop 160ms cubic-bezier(.2,.8,.2,1); }
+:global([data-theme="playful"]) .incorrect { animation: wrongShake 150ms ease-out; }
+
+@keyframes caretArrive { from { opacity: .35; transform: translateX(-.22em); } to { opacity: 1; transform: translateX(0); } }
+@keyframes correctPop { 50% { transform: scale(1.15); } }
+@keyframes wrongShake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes caretWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .modeRow,
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .hints { opacity: 0; pointer-events: none; transform: translateY(-0.5rem); }

@@ -114,9 +114,22 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 
 function ResultView({ result }: { result: TypingResult }) {
   const [stripVisible, setStripVisible] = useState(false);
-  const repeatHref = `/?mode=${result.config.mode}&value=${result.config.value}&seed=${result.config.seed}`;
-  const nextHref = `/?mode=${result.config.mode}&value=${result.config.value}&seed=${(result.config.seed + 1) >>> 0}`;
-  const modeLabel = `${result.config.value} ${result.config.mode === "time" ? "seconds" : "words"}`;
+  const targetParameters = new URLSearchParams({
+    mode: result.config.mode,
+    value: String(result.config.value),
+    list: result.config.wordList,
+    punct: String(result.config.punctuation ?? false),
+    nums: String(result.config.numbers ?? false),
+  });
+  const repeatHref = `/?${targetParameters.toString()}&seed=${result.config.seed}`;
+  const nextHref = `/?${targetParameters.toString()}&seed=${(result.config.seed + 1) >>> 0}`;
+  const modeLabel = result.config.mode === "time"
+    ? `${result.config.value} seconds`
+    : result.config.mode === "words"
+      ? `${result.config.value} words`
+      : result.config.mode === "quote"
+        ? String(result.config.value).replace(/^.*-/, "")
+        : "free typing";
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
