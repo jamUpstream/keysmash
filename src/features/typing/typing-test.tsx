@@ -16,7 +16,7 @@ import {
 import { createTypingEngine, type EngineSnapshot, type TypingEngine } from "@/core/engine";
 import { generateTarget } from "@/core/generation";
 
-import { commandFromKeyboard } from "./keyboard";
+import { commandFromKeyboard, commandsFromText } from "./keyboard";
 import styles from "./typing-test.module.css";
 
 type TestMode = "time" | "words";
@@ -155,13 +155,7 @@ export function TypingTest() {
 
   const dispatchText = useCallback(
     (text: string) => {
-      for (const character of Array.from(text)) {
-        engine.dispatch(
-          character === " "
-            ? { type: "space", at: now() }
-            : { type: "character", value: character, at: now() },
-        );
-      }
+      for (const command of commandsFromText(text, now)) engine.dispatch(command);
     },
     [engine],
   );

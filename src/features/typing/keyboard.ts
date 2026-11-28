@@ -25,3 +25,17 @@ export function commandFromKeyboard(
     ? { type: "character", value: input.key, at }
     : null;
 }
+
+export function commandsFromText(
+  text: string,
+  getTimestamp: () => number,
+): EngineCommand[] {
+  const commands: EngineCommand[] = [];
+  for (const character of Array.from(text)) {
+    if (character === " ") commands.push({ type: "space", at: getTimestamp() });
+    else if (!/\s/u.test(character)) {
+      commands.push({ type: "character", value: character, at: getTimestamp() });
+    }
+  }
+  return commands;
+}

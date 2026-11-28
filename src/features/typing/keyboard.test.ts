@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { commandFromKeyboard, type KeyboardInput } from "./keyboard";
+import {
+  commandFromKeyboard,
+  commandsFromText,
+  type KeyboardInput,
+} from "./keyboard";
 
 const input = (key: string, overrides: Partial<KeyboardInput> = {}): KeyboardInput => ({
   key,
@@ -43,5 +47,14 @@ describe("keyboard command adapter", () => {
     expect(
       commandFromKeyboard(input("€", { ctrlKey: true, altKey: true }), 50),
     ).toEqual({ type: "character", value: "€", at: 50 });
+  });
+
+  it("normalizes mobile text while dropping textarea control whitespace", () => {
+    expect(commandsFromText("a b\nc\t", () => 60)).toEqual([
+      { type: "character", value: "a", at: 60 },
+      { type: "space", at: 60 },
+      { type: "character", value: "b", at: 60 },
+      { type: "character", value: "c", at: 60 },
+    ]);
   });
 });
