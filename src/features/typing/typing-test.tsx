@@ -191,9 +191,12 @@ export function TypingTest() {
   const visibleWords = snapshot.words.slice(visibleStart, visibleStart + 100);
 
   const focusInput = useCallback(() => {
+    if (engine.getSnapshot().status === "paused") {
+      engine.dispatch({ type: "resume", at: now() });
+    }
     inputRef.current?.focus({ preventScroll: true });
     setFocusLost(false);
-  }, []);
+  }, [engine]);
 
   const applySession = useCallback((nextSelection: Selection, seed: number, sessionSettings = settings) => {
     pendingRestartRef.current = false;
@@ -244,7 +247,16 @@ export function TypingTest() {
 
   const dispatchCommand = useCallback(
     (command: EngineCommand) => {
-      const before = engine.getSnapshot();
+      let before = engine.getSnapshot();
+      if (
+        before.status === "paused"
+        && command.type !== "pause"
+        && command.type !== "resume"
+        && command.type !== "restart"
+      ) {
+        engine.dispatch({ type: "resume", at: command.at });
+        before = engine.getSnapshot();
+      }
       let correct = true;
       if (command.type === "character" && before.config.mode !== "zen") {
         correct = command.value === before.targetWords[before.currentWordIndex]?.[before.currentInput.length];
@@ -383,10 +395,13 @@ export function TypingTest() {
   }, [snapshot.status]);
 
   useEffect(() => {
-    const handleWindowBlur = () => setFocusLost(true);
+    const handleWindowBlur = () => {
+      setFocusLost(true);
+      dispatchCommand({ type: "pause", at: now() });
+    };
     window.addEventListener("blur", handleWindowBlur);
     return () => window.removeEventListener("blur", handleWindowBlur);
-  }, []);
+  }, [dispatchCommand]);
 
   useEffect(() => {
     function recoverTypingFocus(event: globalThis.KeyboardEvent) {
@@ -545,7 +560,9 @@ export function TypingTest() {
       ? "start typing"
       : snapshot.status === "running"
         ? "typing"
-        : "test complete";
+        : snapshot.status === "paused"
+          ? "paused"
+          : "test complete";
 
   return (
     <div className={styles.page}>

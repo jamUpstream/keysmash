@@ -1,4 +1,4 @@
-export type EngineStatus = "idle" | "running" | "finished";
+export type EngineStatus = "idle" | "running" | "paused" | "finished";
 
 export type StopOnError = "off" | "letter" | "word";
 export type EngineWordList = "english-200" | "english-1k" | "code";
@@ -28,6 +28,8 @@ export type EngineCommand =
   | { type: "space"; at: number }
   | { type: "backspace"; control?: boolean; at: number }
   | { type: "tick"; at: number }
+  | { type: "pause"; at: number }
+  | { type: "resume"; at: number }
   | { type: "finish"; at: number }
   | { type: "restart"; at: number };
 

@@ -94,6 +94,7 @@ class KeysmashEngine implements TypingEngine {
   private currentInput = "";
   private currentWordIndex = 0;
   private startedAt: number | null = null;
+  private pausedAt: number | null = null;
   private finishedAt: number | null = null;
   private currentTime = 0;
   private lastTimestamp: number | null = null;
@@ -138,6 +139,22 @@ class KeysmashEngine implements TypingEngine {
 
     if (this.status === "finished") return this.snapshot;
 
+    if (command.type === "pause") {
+      if (this.advanceTime(command.at)) return this.publish();
+      if (this.status === "running") {
+        this.status = "paused";
+        this.pausedAt = command.at;
+      }
+      return this.publish();
+    }
+
+    if (this.status === "paused") {
+      if (command.type === "resume") this.resume(command.at);
+      return this.publish();
+    }
+
+    if (command.type === "resume") return this.snapshot;
+
     if (this.advanceTime(command.at)) return this.publish();
 
     switch (command.type) {
@@ -177,6 +194,7 @@ class KeysmashEngine implements TypingEngine {
     this.currentInput = "";
     this.currentWordIndex = 0;
     this.startedAt = null;
+    this.pausedAt = null;
     this.finishedAt = null;
     this.currentTime = at;
     this.lastTimestamp = at;
@@ -193,6 +211,14 @@ class KeysmashEngine implements TypingEngine {
     if (this.status !== "idle") return;
     this.status = "running";
     this.startedAt = at;
+    this.currentTime = at;
+  }
+
+  private resume(at: number) {
+    if (this.status !== "paused" || this.startedAt === null || this.pausedAt === null) return;
+    this.startedAt += at - this.pausedAt;
+    this.status = "running";
+    this.pausedAt = null;
     this.currentTime = at;
   }
 
@@ -332,6 +358,7 @@ class KeysmashEngine implements TypingEngine {
     }
 
     this.status = "finished";
+    this.pausedAt = null;
     this.finishedAt = at;
     this.currentTime = at;
   }
@@ -446,10 +473,13 @@ class KeysmashEngine implements TypingEngine {
   }
 
   private createSnapshot(): EngineSnapshot {
+    const elapsedAt = this.status === "paused"
+      ? this.pausedAt
+      : (this.finishedAt ?? this.currentTime);
     const elapsedMs =
       this.startedAt === null
         ? 0
-        : (this.finishedAt ?? this.currentTime) - this.startedAt;
+        : (elapsedAt ?? this.currentTime) - this.startedAt;
     return Object.freeze({
       status: this.status,
       config: this.config,

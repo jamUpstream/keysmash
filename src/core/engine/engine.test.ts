@@ -166,6 +166,29 @@ describe("typing engine", () => {
     expect(result.samples.map((sample) => sample.errors)).toEqual([0, 1]);
   });
 
+  it("pauses without counting stopped time and resumes from the same input", () => {
+    const engine = createTypingEngine({
+      config: { mode: "time", durationSeconds: 2, seed: 2, ...behavior },
+      targetWords: ["aaaa"],
+    });
+    engine.dispatch({ type: "character", value: "a", at: 0 });
+    engine.dispatch({ type: "pause", at: 500 });
+
+    expect(engine.getSnapshot().status).toBe("paused");
+    expect(engine.getSnapshot().elapsedMs).toBe(500);
+    engine.dispatch({ type: "character", value: "x", at: 5_000 });
+    expect(engine.getSnapshot().currentInput).toBe("a");
+    expect(engine.getSnapshot().elapsedMs).toBe(500);
+
+    engine.dispatch({ type: "resume", at: 5_500 });
+    engine.dispatch({ type: "character", value: "a", at: 5_500 });
+    engine.dispatch({ type: "tick", at: 7_000 });
+
+    expect(engine.getSnapshot().status).toBe("finished");
+    expect(engine.getSnapshot().elapsedMs).toBe(2_000);
+    expect(engine.getSnapshot().currentInput).toBe("aa");
+  });
+
   it("does not mark an untouched next word as missed in time mode", () => {
     const engine = createTypingEngine({
       config: { mode: "time", durationSeconds: 1, seed: 2, ...behavior },

@@ -27,6 +27,7 @@
 .liveStat span { color: color-mix(in srgb, var(--ink) 65%, transparent); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase; }
 .startBadge { margin-left: auto; align-self: center; padding: 0.55rem 0.9rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: #fffefa; transform: rotate(2deg); transition: opacity var(--motion-medium) ease-out; }
 .startBadge[data-status="running"] { opacity: 0; }
+.startBadge[data-status="paused"] { background: var(--yellow); color: var(--accent-ink); }
 .startBadge[data-status="finished"] { background: var(--pink); color: var(--accent-ink); }
 .wordsViewport { position: relative; height: 5.1em; overflow: hidden; color: var(--muted); font: 500 var(--typing-size, 30px)/1.7 var(--font-typing-selected, var(--font-type)); cursor: text; }
 .wordsTrack { --words-shift: 0px; --words-shift-x: 0px; transform: translate(var(--words-shift-x), var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
