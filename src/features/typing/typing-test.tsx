@@ -51,6 +51,20 @@ const timeOptions = [15, 30, 60, 120] as const;
 const wordOptions = [10, 25, 50, 100] as const;
 const quoteOptions: readonly QuoteLength[] = ["short", "medium", "long"];
 const initialSeed = 1_987_031;
+const visitSeedKey = "keysmash.visit-seed";
+
+function createVisitSeed() {
+  const stored = sessionStorage.getItem(visitSeedKey);
+  const previous = stored === null ? null : Number(stored);
+  const value = new Uint32Array(1);
+  let seed = 0;
+  do {
+    crypto.getRandomValues(value);
+    seed = value[0] ?? 0;
+  } while (seed === previous);
+  sessionStorage.setItem(visitSeedKey, String(seed));
+  return seed;
+}
 
 function createSession(selection: Selection, seed: number, settings: AppSettings) {
   const shared = {
@@ -181,6 +195,7 @@ export function TypingTest() {
   const trackRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
   const pendingRestartRef = useRef(false);
+  const initializedVisitRef = useRef(false);
   const savedCompletionRef = useRef(new WeakMap<TypingEngine, number>());
   const snapshot = useEngineSnapshot(engine);
   const accessibleTarget = useMemo(
@@ -289,6 +304,7 @@ export function TypingTest() {
   );
 
   useEffect(() => {
+    if (initializedVisitRef.current) return;
     const parameters = new URLSearchParams(window.location.search);
     const mode = parameters.get("mode");
     const rawValue = parameters.get("value");
@@ -307,7 +323,7 @@ export function TypingTest() {
         : settings.numbers,
     };
     const value = Number(rawValue);
-    const seed = Number(parameters.get("seed"));
+    const requestedSeed = Number(parameters.get("seed"));
     let nextSelection: Selection | undefined;
     if (mode === "time" && Number.isInteger(value) && value >= 1 && value <= 300) {
       nextSelection = { mode, value };
@@ -318,14 +334,22 @@ export function TypingTest() {
     } else if (mode === "zen") {
       nextSelection = { mode, value: "free" };
     }
-    if (
-      nextSelection &&
-      Number.isSafeInteger(seed) &&
-      seed >= 0
-    ) {
-      const frame = requestAnimationFrame(() => {
-        applySession(nextSelection, seed >>> 0, requestedSettings);
-      });
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const canReuseRequestedSeed =
+      navigation?.type !== "reload"
+      && navigation?.type !== "back_forward"
+      && parameters.has("seed")
+      && Number.isSafeInteger(requestedSeed)
+      && requestedSeed >= 0;
+    const frame = requestAnimationFrame(() => {
+      initializedVisitRef.current = true;
+      applySession(
+        nextSelection ?? selection,
+        canReuseRequestedSeed ? requestedSeed >>> 0 : createVisitSeed(),
+        requestedSettings,
+      );
+    });
+    if (nextSelection) {
       if (requestedSettings.wordList !== settings.wordList) {
         setSetting("wordList", requestedSettings.wordList);
       }
@@ -335,9 +359,17 @@ export function TypingTest() {
       if (requestedSettings.numbers !== settings.numbers) {
         setSetting("numbers", requestedSettings.numbers);
       }
-      return () => cancelAnimationFrame(frame);
     }
-  }, [applySession, setSetting, settings]);
+    return () => cancelAnimationFrame(frame);
+  }, [applySession, selection, setSetting, settings]);
+
+  useEffect(() => {
+    const refreshRestoredVisit = (event: PageTransitionEvent) => {
+      if (event.persisted) applySession(selection, createVisitSeed());
+    };
+    window.addEventListener("pageshow", refreshRestoredVisit);
+    return () => window.removeEventListener("pageshow", refreshRestoredVisit);
+  }, [applySession, selection]);
 
   const engineSettingsKey = [
     settings.wordList,

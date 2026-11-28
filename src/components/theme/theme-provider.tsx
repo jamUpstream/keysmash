@@ -36,6 +36,14 @@ function readStoredAppearance(): Appearance {
   }
 }
 
+function storeAppearance(appearance: Appearance) {
+  try {
+    window.localStorage.setItem(appearanceStorageKey, JSON.stringify(appearance));
+  } catch {
+    // The live theme still works when storage is unavailable.
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<Appearance>(defaultAppearance);
   const hasReadStorage = useRef(false);
@@ -61,13 +69,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [appearance]);
 
   const setTheme = useCallback((theme: ThemeName) => {
-    setAppearance({ theme, variant: 0 });
+    setAppearance((current) => {
+      const next = normalizeAppearance({ theme, variant: current.variant });
+      storeAppearance(next);
+      return next;
+    });
   }, []);
 
   const setVariant = useCallback((variant: number) => {
-    setAppearance((current) =>
-      normalizeAppearance({ theme: current.theme, variant }),
-    );
+    setAppearance((current) => {
+      const next = normalizeAppearance({ theme: current.theme, variant });
+      storeAppearance(next);
+      return next;
+    });
   }, []);
 
   const value = useMemo(

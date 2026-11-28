@@ -6,7 +6,7 @@
 .syncStrip button { margin-left: auto; padding: 0 0.35rem; border: 0; background: transparent; color: inherit; font-size: 1.7rem; line-height: 1; cursor: pointer; }
 .resultHeading { display: flex; align-items: end; justify-content: space-between; gap: var(--space-6); margin: 0 0 var(--space-5); }
 .resultHeading h1 { margin: 0; font: 2.4rem/.95 var(--font-display); letter-spacing: -0.03em; text-transform: var(--label-transform); }
-.testStamp { display: flex; align-items: stretch; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); transform: rotate(1.5deg); }
+.testStamp { display: flex; align-items: stretch; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); transform: rotate(1.5deg); }
 .testStamp strong, .testStamp span { padding: 0.55rem 0.75rem; text-transform: uppercase; }
 .testStamp strong { border-right: var(--border-width) solid var(--line); background: var(--pink); color: var(--accent-ink); }
 .resultGrid { display: grid; grid-template-columns: minmax(14.5rem, 17rem) minmax(0, 1fr); gap: var(--space-6); }
