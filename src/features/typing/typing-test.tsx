@@ -28,6 +28,7 @@ import {
 } from "@/core/generation";
 import type { QuoteLength } from "@/core/word-lists/quotes";
 import { localStore } from "@/data/local/local-store";
+import { recordTestStarted } from "@/data/local/session-stats";
 import type { TypingResult } from "@/data/types";
 import {
   createResultDraft,
@@ -247,6 +248,9 @@ export function TypingTest() {
         correct = before.currentInput === before.targetWords[before.currentWordIndex];
       }
       const nextSnapshot = engine.dispatch(command);
+      if (before.status === "idle" && nextSnapshot.status === "running") {
+        recordTestStarted();
+      }
       if (
         settings.sound &&
         (command.type === "character" || command.type === "space")

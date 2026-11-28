@@ -202,8 +202,8 @@ function ResultView({ result }: { result: TypingResult }) {
       <div className={styles.bottomRow}>
         <p><strong>Saved on this device only.</strong> Clearing browser data removes guest history.</p>
         <div className={styles.actions}>
-          <Link className={styles.repeatButton} href={repeatHref}>↻ repeat same</Link>
-          <Link className={styles.nextButton} href={nextHref}>next test →</Link>
+          <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
+          <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test →</Link>
         </div>
       </div>
     </div>
@@ -245,7 +245,7 @@ export function ResultsScreen() {
         <span className={styles.eyebrow}>nothing to show yet</span>
         <h1>Finish a test first.</h1>
         <p>Your result will land here and stay saved on this device.</p>
-        <Link className={styles.nextButton} href="/">start typing →</Link>
+        <Link className={styles.nextButton} href="/" prefetch={false}>start typing →</Link>
       </div>
     );
   }

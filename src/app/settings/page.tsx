@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { getVariantNames, useTheme } from "@/components/theme/theme-provider";
 import { appearanceStorageKey } from "@/components/theme/theme-config";
 import { localStore } from "@/data/local/local-store";
+import { clearTestsStarted } from "@/data/local/session-stats";
 import { sessionResultKey } from "@/features/results/result-factory";
 import { settingsStorageKey, type AppSettings } from "@/features/settings/settings-config";
 import { useSettings } from "@/features/settings/settings-provider";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
       localStorage.removeItem(settingsStorageKey);
       localStorage.removeItem(appearanceStorageKey);
       localStorage.removeItem("keysmash.sync-strip-dismissed");
+      clearTestsStarted();
       sessionStorage.removeItem(sessionResultKey);
       resetSettings();
       setTheme("brutal");

@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell/app-shell";
+import { PwaRegistration } from "@/components/pwa/pwa-registration";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       suppressHydrationWarning
     >
       <body>
+        <PwaRegistration />
         <ThemeProvider>
           <SettingsProvider>
             <AppShell>{children}</AppShell>

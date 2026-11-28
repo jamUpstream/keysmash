@@ -48,13 +48,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <path d="M1260 690c25-35 50 35 75 0s50 35 75 0" />
       </svg>
       <header className={styles.header}>
-        <Link className={styles.logo} href="/" aria-label="KEYSMASH test">
+        <Link className={styles.logo} href="/" aria-label="KEYSMASH test" prefetch={false}>
           <span className={styles.logoKey}>K</span>
           <span className={styles.logoWord}>KEY<span>SMASH</span></span>
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">
           {navItems.map((item) => (
             <Link
+              prefetch={false}
               key={item.href}
               href={item.href}
               className={pathname === item.href ? styles.active : undefined}
