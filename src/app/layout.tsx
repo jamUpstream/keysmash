@@ -42,17 +42,6 @@ const restoreAppearance = `
       );
     }
   } catch {}
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const loader = document.getElementById("keysmash-loader");
-    if (!loader) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const minimumDisplay = reducedMotion ? 180 : 520;
-    window.setTimeout(() => {
-      loader.dataset.leaving = "true";
-      window.setTimeout(() => loader.remove(), reducedMotion ? 0 : 180);
-    }, Math.max(0, minimumDisplay - performance.now()));
-  });
 `;
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
