@@ -192,6 +192,7 @@ export function TypingTest() {
   const [focusLost, setFocusLost] = useState(false);
   const [customMode, setCustomMode] = useState<"time" | "words" | null>(null);
   const [customValue, setCustomValue] = useState("");
+  const configurationDialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
@@ -430,6 +431,7 @@ export function TypingTest() {
   }, [engineSettingsKey, selection, settings]);
 
   useEffect(() => {
+    if (configurationDialogRef.current?.open) return;
     const frame = requestAnimationFrame(focusInput);
     return () => cancelAnimationFrame(frame);
   }, [engine, focusInput]);
@@ -635,30 +637,41 @@ export function TypingTest() {
           ? "paused"
           : "test complete";
 
-  return (
-    <div className={styles.page}>
-      <p className={styles.mobileNotice}>
-        Keyboard needed. On phone: tap the words, a hidden input opens your keyboard.
-      </p>
-      <div className={styles.modeRow} aria-label="Test configuration">
-        {selection.mode === "time" || selection.mode === "words" ? <div className={styles.segment}>
-          <button
-            className={settings.punctuation ? styles.selected : undefined}
-            type="button"
-            aria-pressed={settings.punctuation}
-            onClick={() => setSetting("punctuation", !settings.punctuation)}
-          >
-            @ punctuation
-          </button>
-          <button
-            className={settings.numbers ? styles.selected : undefined}
-            type="button"
-            aria-pressed={settings.numbers}
-            onClick={() => setSetting("numbers", !settings.numbers)}
-          >
-            # numbers
-          </button>
-        </div> : null}
+  const selectionLabel = selection.mode === "time"
+    ? `${selection.value} seconds`
+    : selection.mode === "words"
+      ? `${selection.value} words`
+      : selection.mode === "quote"
+        ? `${selection.value} quote`
+        : "free typing";
+
+  const configurationControls = (autoFocusCustom: boolean) => (
+    <>
+      {selection.mode === "time" || selection.mode === "words" ? (
+        <section className={styles.controlGroup} aria-label="Text options">
+          <span className={styles.controlLabel}>Text options</span>
+          <div className={styles.segment}>
+            <button
+              className={settings.punctuation ? styles.selected : undefined}
+              type="button"
+              aria-pressed={settings.punctuation}
+              onClick={() => setSetting("punctuation", !settings.punctuation)}
+            >
+              @ punctuation
+            </button>
+            <button
+              className={settings.numbers ? styles.selected : undefined}
+              type="button"
+              aria-pressed={settings.numbers}
+              onClick={() => setSetting("numbers", !settings.numbers)}
+            >
+              # numbers
+            </button>
+          </div>
+        </section>
+      ) : null}
+      <section className={styles.controlGroup} aria-label="Test mode">
+        <span className={styles.controlLabel}>Test mode</span>
         <div className={styles.segment}>
           {(["time", "words", "quote", "zen"] as const).map((mode) => (
             <button
@@ -681,7 +694,10 @@ export function TypingTest() {
             </button>
           ))}
         </div>
-        {selection.mode !== "zen" ? (
+      </section>
+      {selection.mode !== "zen" ? (
+        <section className={styles.controlGroup} aria-label="Test length">
+          <span className={styles.controlLabel}>Test length</span>
           <div className={styles.segment}>
             {selection.mode === "quote"
               ? quoteOptions.map((value) => (
@@ -727,25 +743,71 @@ export function TypingTest() {
               </button>
             ) : null}
           </div>
-        ) : null}
-        {customMode ? (
-          <form className={styles.customForm} onSubmit={submitCustomValue}>
-            <label>
-              <span>{customMode === "time" ? "seconds" : "words"}</span>
-              <input
-                type="number"
-                min="1"
-                max={customMode === "time" ? 300 : 1_000}
-                value={customValue}
-                onChange={(event) => setCustomValue(event.target.value)}
-                autoFocus
-                required
-              />
-            </label>
-            <button type="submit">apply</button>
-          </form>
-        ) : null}
+        </section>
+      ) : null}
+      {customMode ? (
+        <form className={styles.customForm} onSubmit={submitCustomValue}>
+          <label>
+            <span>{customMode === "time" ? "seconds" : "words"}</span>
+            <input
+              type="number"
+              min="1"
+              max={customMode === "time" ? 300 : 1_000}
+              value={customValue}
+              onChange={(event) => setCustomValue(event.target.value)}
+              autoFocus={autoFocusCustom}
+              required
+            />
+          </label>
+          <button type="submit">apply</button>
+        </form>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className={styles.page}>
+      <p className={styles.mobileNotice}>
+        Keyboard needed. On phone: tap the words, a hidden input opens your keyboard.
+      </p>
+      <div className={`${styles.modeRow} ${styles.desktopModeRow}`} aria-label="Test configuration">
+        {configurationControls(true)}
       </div>
+      <button
+        className={styles.mobileSettingsButton}
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => configurationDialogRef.current?.showModal()}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M7 14v6" />
+        </svg>
+        <span><strong>test settings</strong><small>{selection.mode} · {selectionLabel}</small></span>
+      </button>
+      <dialog
+        ref={configurationDialogRef}
+        className={styles.mobileSettingsDialog}
+        aria-labelledby="mobile-settings-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className={styles.mobileSettingsPanel}>
+          <header>
+            <div>
+              <span>set your smash</span>
+              <h2 id="mobile-settings-title">Test settings</h2>
+            </div>
+            <button type="button" aria-label="Close test settings" onClick={() => configurationDialogRef.current?.close()}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <div className={styles.mobileSettingsControls}>{configurationControls(false)}</div>
+          <button className={styles.mobileSettingsDone} type="button" onClick={() => configurationDialogRef.current?.close()}>
+            done
+          </button>
+        </div>
+      </dialog>
 
       <section
         className={styles.stage}

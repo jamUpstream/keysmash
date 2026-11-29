@@ -30,6 +30,30 @@ test("guest test shell and security headers load", async ({ page }) => {
   await expect(page.locator("[class*='wordsViewport']")).toBeVisible();
 });
 
+test("mobile test settings use one focused configuration modal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?mode=time&value=30&seed=4242");
+  await page.locator("#keysmash-loader").waitFor({ state: "detached" });
+
+  await expect(page.getByLabel("Test configuration")).toBeHidden();
+  const trigger = page.getByRole("button", { name: /test settings/i });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+
+  const dialog = page.getByRole("dialog", { name: "Test settings" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "@ punctuation" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "# numbers" })).toBeVisible();
+  await dialog.getByRole("button", { name: "@ punctuation" }).click();
+  await expect(dialog.getByRole("button", { name: "@ punctuation" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "words", exact: true }).click();
+  await dialog.getByRole("button", { name: "25", exact: true }).click();
+  await dialog.getByRole("button", { name: "done", exact: true }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toContainText("words · 25 words");
+});
+
 test("guest can finish a words test and keep the result locally", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });

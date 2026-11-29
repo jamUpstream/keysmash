@@ -1,6 +1,8 @@
 .page { padding-top: 0.5rem; }
 .mobileNotice { display: none; margin: 0 0 var(--space-5); padding: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--pink); color: var(--accent-ink); }
 .modeRow { display: flex; justify-content: center; gap: 0.9rem; flex-wrap: wrap; margin: 0.7rem 0 3rem; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
+.controlGroup { display: contents; }
+.controlLabel { display: none; }
 .segment { display: flex; overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
 .segment button { padding: 9px 15px; border: 0; border-right: var(--border-width) solid var(--line); background: transparent; font-size: 14px; font-weight: 700; text-transform: var(--label-transform); cursor: pointer; transition: background 120ms; }
 .segment button:last-child { border-right: 0; }
@@ -12,6 +14,27 @@
 .customForm label span { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .customForm input { width: 5rem; min-height: 2.45rem; border: 0; background: transparent; font-family: var(--font-type); font-weight: 700; }
 .customForm button { border: 0; border-left: var(--border-width) solid var(--line); background: var(--lime); color: var(--accent-ink); cursor: pointer; }
+.mobileSettingsButton { display: none; }
+.mobileSettingsDialog { width: min(28rem, calc(100% - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); padding: 0; overflow: visible; border: 0; background: transparent; color: var(--ink); }
+.mobileSettingsDialog::backdrop { background: var(--scrim); }
+.mobileSettingsPanel { max-height: calc(100dvh - 1.5rem); padding: var(--space-3); overflow-y: auto; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--bg); }
+.mobileSettingsPanel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: 0.75rem; }
+.mobileSettingsPanel > header span, .controlLabel { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.mobileSettingsPanel h2 { margin: 0.2rem 0 0; font: 1.65rem/1 var(--font-display); text-transform: var(--label-transform); }
+.mobileSettingsPanel > header button { display: grid; place-items: center; flex: 0 0 2.7rem; width: 2.7rem; height: 2.7rem; padding: 0; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); cursor: pointer; }
+.mobileSettingsPanel > header button:active { box-shadow: none; transform: translate(3px, 3px); }
+.mobileSettingsPanel > header svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2.5; }
+.mobileSettingsControls { display: grid; gap: 0.75rem; }
+.mobileSettingsControls .controlGroup { display: grid; gap: 0.4rem; padding-bottom: 0.75rem; border-bottom: 2px dashed color-mix(in srgb, var(--line) 28%, transparent); }
+.mobileSettingsControls .controlLabel { display: block; }
+.mobileSettingsControls .segment { display: grid; gap: 0.35rem; overflow: visible; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.mobileSettingsControls .segment button { width: 100%; min-height: 2.8rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 8px)); box-shadow: 0 3px 0 var(--line); background: var(--surface); }
+.mobileSettingsControls .segment button.selected { background: var(--yellow); color: var(--accent-ink); }
+.mobileSettingsControls .segment button:active { box-shadow: none; transform: translateY(3px); }
+.mobileSettingsControls .customForm { width: 100%; box-shadow: var(--shadow-small); }
+.mobileSettingsControls .customForm label { flex: 1; }
+.mobileSettingsDone { width: 100%; min-height: 2.8rem; margin-top: 0.75rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--lime); color: var(--accent-ink); font: inherit; font-weight: 900; text-transform: var(--label-transform); cursor: pointer; }
+.mobileSettingsDone:active { box-shadow: none; transform: translate(3px, 3px); }
 :global([data-theme="playful"]) .segment { gap: 4px; padding: 4px; }
 :global([data-theme="playful"]) .segment button { border: 0; border-radius: calc(var(--radius) - 6px); font-size: 15px; font-weight: 600; }
 :global([data-theme="playful"]) .segment button.selected { animation: selectedBob 350ms; }
@@ -77,11 +100,18 @@
 @keyframes caretWiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .modeRow,
+:global(html[data-typing="true"]:not([data-chrome-awake="true"])) .mobileSettingsButton,
 :global(html[data-typing="true"]:not([data-chrome-awake="true"])) .hints { opacity: 0; pointer-events: none; transform: translateY(-0.5rem); }
 
 @media (max-width: 45rem) {
   .mobileNotice { display: block; }
-  .modeRow { justify-content: start; margin-bottom: 2rem; }
+  .desktopModeRow { display: none; }
+  .mobileSettingsButton { display: flex; align-items: center; gap: 0.7rem; width: fit-content; min-height: 3rem; margin: 0 auto 2rem; padding: 0.55rem 0.8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
+  .mobileSettingsButton:active { box-shadow: none; transform: translate(3px, 3px); }
+  .mobileSettingsButton svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+  .mobileSettingsButton span { display: grid; gap: 0.1rem; }
+  .mobileSettingsButton strong { font-size: 0.88rem; text-transform: var(--label-transform); }
+  .mobileSettingsButton small { color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 0.67rem; text-transform: uppercase; }
   .liveRow { gap: 1.2rem; }
   .counterBlock { min-width: 5.5rem; }
   .counter { font-size: 3.7rem; }
