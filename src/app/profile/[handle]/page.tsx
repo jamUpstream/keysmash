@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { TagIcon } from "@/components/tag-icon";
 import { createPublicServerClient } from "@/lib/supabase/server";
 
 import styles from "./profile.module.css";
@@ -74,7 +75,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
       <section className={styles.identity}>
         <span className={styles.avatar} aria-hidden="true">{initials(data.display_name)}</span>
         <div><p className={styles.eyebrow}>public typist</p><h1>{data.display_name}</h1><p className={styles.handle}>@{data.handle}</p></div>
-        {data.tag ? <span className={styles.tag} data-tooltip={data.tag_description ?? data.tag} tabIndex={0} aria-label={`${data.tag}. ${data.tag_description ?? "KEYSMASH title"}`}>⚡ {data.tag}</span> : null}
+        {data.tag ? <span className={styles.tag} data-tooltip={data.tag_description ?? data.tag} tabIndex={0} aria-label={`${data.tag}. ${data.tag_description ?? "KEYSMASH title"}`}><TagIcon />{data.tag}</span> : null}
         <p className={styles.joined}>smashing since {joined}</p>
       </section>
 

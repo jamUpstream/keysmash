@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import styles from "@/app/stats/stats.module.css";
+import { TagIcon } from "@/components/tag-icon";
 import { useAuth } from "@/features/auth/auth-provider";
 import { onlineFeaturesEnabled } from "@/lib/feature-flags";
 
@@ -110,7 +111,7 @@ export function LeaderboardPanel() {
       </div>
       {state.loading ? <p role="status">Loading scores…</p> : state.error ? <p role="status">{state.error}</p> : state.entries.length === 0 ? <p>No accepted scores here yet. First smash is up for grabs.</p> : (
         <div className={styles.tableScroll}><table><thead><tr><th>rank</th><th>typist</th><th>wpm</th><th>accuracy</th><th>raw</th><th>consistency</th><th>date</th></tr></thead><tbody>
-          {state.entries.map((entry) => <tr key={entry.result_id}><td>#{entry.rank}</td><td><div className={styles.typist}><Link href={`/profile/${entry.profile_handle}`}>{entry.display_name}</Link>{entry.tag ? <span className={styles.userTag} data-tooltip={entry.tag_description ?? entry.tag} tabIndex={0} aria-label={`${entry.tag}. ${entry.tag_description ?? "KEYSMASH title"}`}>⚡ {entry.tag}</span> : null}</div></td><td><b>{Math.round(entry.wpm)}</b></td><td>{entry.accuracy.toFixed(1)}%</td><td>{entry.raw_wpm.toFixed(1)}</td><td>{entry.consistency.toFixed(1)}%</td><td><time dateTime={entry.completed_at}>{scoreDateFormatter.format(new Date(entry.completed_at))}</time></td></tr>)}
+          {state.entries.map((entry) => <tr key={entry.result_id}><td>#{entry.rank}</td><td><div className={styles.typist}><Link href={`/profile/${entry.profile_handle}`}>{entry.display_name}</Link>{entry.tag ? <span className={styles.userTag} data-tooltip={entry.tag_description ?? entry.tag} tabIndex={0} aria-label={`${entry.tag}. ${entry.tag_description ?? "KEYSMASH title"}`}><TagIcon />{entry.tag}</span> : null}</div></td><td><b>{Math.round(entry.wpm)}</b></td><td>{entry.accuracy.toFixed(1)}%</td><td>{entry.raw_wpm.toFixed(1)}</td><td>{entry.consistency.toFixed(1)}%</td><td><time dateTime={entry.completed_at}>{scoreDateFormatter.format(new Date(entry.completed_at))}</time></td></tr>)}
         </tbody></table></div>
       )}
       {!auth.user ? <button className={styles.leaderboardLogin} type="button" onClick={auth.openLogin}>login to submit your scores</button> : null}
