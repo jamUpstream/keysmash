@@ -76,13 +76,16 @@ test("guest can finish a words test and keep the result locally", async ({ page 
   await shareDialog.getByRole("button", { name: "copy result link" }).click();
   await expect(shareDialog.getByRole("button", { name: "link copied!" })).toBeVisible();
   const shareUrl = await page.evaluate(() => sessionStorage.getItem("keysmash.e2e-share"));
-  expect(shareUrl).toContain("/results?share=");
+  expect(shareUrl).toContain("/share/");
   expect(new URL(shareUrl ?? "").origin).toBe(new URL(page.url()).origin);
 
   await page.goto(shareUrl ?? "");
   await page.locator("#keysmash-loader").waitFor({ state: "detached" });
-  await expect(page.getByRole("heading", { name: "You smashed it." })).toBeVisible();
-  await expect(page.getByText("Shared result.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Someone set the bar." })).toBeVisible();
+  await expect(page.getByRole("link", { name: /smash this test/i })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Commands|Login|share result|next test|repeat same/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /next test|repeat same/i })).toHaveCount(0);
 });
 
 test("command palette keeps the keyboard selection in view", async ({ page }) => {

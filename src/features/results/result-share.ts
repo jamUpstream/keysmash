@@ -91,8 +91,8 @@ function sharePayload(result: TypingResult): SharedResultPayload {
 }
 
 export function createResultShareUrl(result: TypingResult, origin: string) {
-  const url = new URL("/results", origin);
-  url.searchParams.set("share", base64Url(JSON.stringify(sharePayload(result))));
+  const token = base64Url(JSON.stringify(sharePayload(result)));
+  const url = new URL(`/share/${token}`, origin);
   return url.toString();
 }
 

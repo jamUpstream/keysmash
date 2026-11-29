@@ -21,6 +21,7 @@
 .importBanner p { flex: 1; margin: 0; }
 .importBanner button { padding: .45rem .7rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 8px)); background: var(--surface); color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
 .main { flex: 1; width: min(var(--content-width), calc(100% - 3.5rem)); margin: 0 auto; padding: 0.5rem 0 3rem; }
+.sharedMain { display: grid; align-items: center; width: min(68rem, calc(100% - 2rem)); min-height: 100svh; padding: 2rem 0; }
 .footer { margin-top: auto; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .hazard { height: 0.9rem; border-block: var(--border-width) solid var(--line); background: repeating-linear-gradient(-45deg, var(--ink) 0 14px, var(--yellow) 14px 28px); }
 :global([data-theme="playful"]) .hazard { height: 0.95rem; border: 0; border-radius: 1rem 1rem 0 0; background: repeating-linear-gradient(90deg, var(--pink) 0 28px, var(--yellow) 28px 56px, var(--blue) 56px 84px, var(--lime) 84px 112px); }
@@ -45,6 +46,7 @@
   .nav a { flex: 1; }
   .commandButton { display: none; }
   .main { width: calc(100% - 1.75rem); }
+  .sharedMain { width: calc(100% - 1rem); padding: 1rem 0; }
   .footerInner { padding-inline: 0.9rem; }
   .themeToggle { display: none; }
   .importBanner { flex-wrap: wrap; }

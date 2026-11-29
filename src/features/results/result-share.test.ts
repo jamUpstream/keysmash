@@ -34,10 +34,10 @@ describe("shared result links", () => {
   it("round-trips visible score data without private or keystroke fields", () => {
     const shareUrl = createResultShareUrl(result, "https://type.keysmash.test");
     const url = new URL(shareUrl);
-    const shared = decodeSharedResult(url.searchParams.get("share") ?? "");
+    const shared = decodeSharedResult(url.pathname.split("/").at(-1) ?? "");
 
     expect(url.origin).toBe("https://type.keysmash.test");
-    expect(url.pathname).toBe("/results");
+    expect(url.pathname).toMatch(/^\/share\//);
     expect(shareUrl.length).toBeLessThan(1_000);
     expect(shared?.metrics).toEqual(result.metrics);
     expect(shared?.config).toMatchObject(result.config);

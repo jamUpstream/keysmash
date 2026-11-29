@@ -171,7 +171,83 @@ function Metric({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function ResultView({ result, shared = false }: { result: TypingResult; shared?: boolean }) {
+function SharedBrand() {
+  return (
+    <Link className={styles.sharedBrand} href="/" aria-label="KEYSMASH typing test" prefetch={false}>
+      <span aria-hidden="true">K</span>
+      <strong>KEY<em>SMASH</em></strong>
+    </Link>
+  );
+}
+
+function SharedResultView({ result }: { result: TypingResult }) {
+  const parameters = new URLSearchParams({
+    mode: result.config.mode,
+    value: String(result.config.value),
+    list: result.config.wordList,
+    punct: String(result.config.punctuation ?? false),
+    nums: String(result.config.numbers ?? false),
+    seed: String(result.config.seed),
+  });
+  const challengeHref = `/?${parameters.toString()}`;
+  const errors = result.counts.incorrect + result.counts.extra + result.counts.missed;
+  const modeLabel = result.config.mode === "time"
+    ? `${result.config.value} second test`
+    : result.config.mode === "words"
+      ? `${result.config.value} word test`
+      : result.config.mode === "quote"
+        ? `${String(result.config.value).replace(/^.*-/, "")} quote`
+        : "zen test";
+
+  return (
+    <div className={styles.sharedPage}>
+      <SharedBrand />
+      <header className={styles.sharedHeading}>
+        <span className={styles.eyebrow}>shared smash</span>
+        <h1>Someone set the bar.</h1>
+        <p>Here is the run. Your keyboard gets the last word.</p>
+      </header>
+
+      <section className={styles.sharedResultCard} aria-label={`Shared result: ${Math.round(result.metrics.wpm)} words per minute`}>
+        <header>
+          <strong>KEYSMASH RESULT</strong>
+          <span>{modeLabel}</span>
+        </header>
+        <div className={styles.sharedScoreGrid}>
+          <div className={styles.sharedWpm}>
+            {result.isPersonalBest ? <span>new pb!</span> : null}
+            <small>wpm</small>
+            <strong>{Math.round(result.metrics.wpm)}</strong>
+            <p>words per minute</p>
+          </div>
+          <div className={styles.sharedDetails}>
+            <div><span>raw</span><strong>{Math.round(result.metrics.raw)}</strong></div>
+            <div><span>accuracy</span><strong>{result.metrics.accuracy.toFixed(1)}%</strong></div>
+            <div><span>consistency</span><strong>{result.metrics.consistency.toFixed(1)}%</strong></div>
+            <div><span>errors</span><strong>{errors}</strong></div>
+          </div>
+        </div>
+        <footer>
+          <span>{result.counts.correct} correct</span>
+          <span>{formatDuration(result.durationMs)}</span>
+          <span>display-only result</span>
+        </footer>
+      </section>
+
+      <section className={styles.sharedChallenge}>
+        <div>
+          <span className={styles.eyebrow}>your turn</span>
+          <h2>Think you can beat {Math.round(result.metrics.wpm)} WPM?</h2>
+          <p>Take the same test. No account required.</p>
+        </div>
+        <Link href={challengeHref} prefetch={false}>smash this test <span aria-hidden="true">→</span></Link>
+      </section>
+      <p className={styles.sharedDisclosure}>Shared results are display-only and not leaderboard verified. No keystrokes or account data are included.</p>
+    </div>
+  );
+}
+
+function ResultView({ result }: { result: TypingResult }) {
   const router = useRouter();
   const { theme } = useTheme();
   const { settings } = useSettings();
@@ -205,12 +281,11 @@ function ResultView({ result, shared = false }: { result: TypingResult; shared?:
         : "free typing";
 
   useEffect(() => {
-    if (shared) return;
     const frame = requestAnimationFrame(() => {
       setStripVisible(localStorage.getItem(syncStripKey) !== "true");
     });
     return () => cancelAnimationFrame(frame);
-  }, [shared]);
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -406,7 +481,7 @@ function ResultView({ result, shared = false }: { result: TypingResult; shared?:
           </div>
         </dialog>
       ) : null}
-      {stripVisible && !shared && !auth.user && auth.enabled ? (
+      {stripVisible && !auth.user && auth.enabled ? (
         <aside className={styles.syncStrip} aria-label="Guest account notice">
           <span aria-hidden="true">↗</span>
           <p><strong>Keep this run.</strong> <button type="button" onClick={auth.openLogin}>Login to sync</button> your history and join the leaderboard.</p>
@@ -460,11 +535,7 @@ function ResultView({ result, shared = false }: { result: TypingResult; shared?:
       </section>
 
       <div className={styles.bottomRow}>
-        {shared ? (
-          <p><strong>Shared result.</strong> Display-only, not leaderboard verified. Keystrokes and account data are not included.</p>
-        ) : (
-          <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
-        )}
+        <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
         <div className={styles.actions}>
           <button
             className={styles.shareButton}
@@ -488,8 +559,7 @@ function ResultView({ result, shared = false }: { result: TypingResult; shared?:
 export function ResultsScreen() {
   const [state, setState] = useState<
     | { status: "loading" }
-    | { status: "ready"; result: TypingResult; shared: boolean }
-    | { status: "invalid-share" }
+    | { status: "ready"; result: TypingResult }
     | { status: "missing" }
   >({ status: "loading" });
 
@@ -499,10 +569,7 @@ export function ResultsScreen() {
       const parameters = new URLSearchParams(window.location.search);
       const shareToken = parameters.get("share");
       if (shareToken !== null) {
-        const sharedResult = decodeSharedResult(shareToken);
-        if (active) setState(sharedResult
-          ? { status: "ready", result: sharedResult, shared: true }
-          : { status: "invalid-share" });
+        window.location.replace(`/share/${encodeURIComponent(shareToken)}`);
         return;
       }
       const id = parameters.get("test");
@@ -512,11 +579,11 @@ export function ResultsScreen() {
           ? await localStore.getResult(id)
           : await localStore.getLatestResult();
         if (active) setState(stored || sessionResult
-          ? { status: "ready", result: stored ?? sessionResult!, shared: false }
+          ? { status: "ready", result: stored ?? sessionResult! }
           : { status: "missing" });
       } catch {
         if (active) setState(sessionResult
-          ? { status: "ready", result: sessionResult, shared: false }
+          ? { status: "ready", result: sessionResult }
           : { status: "missing" });
       }
     };
@@ -532,16 +599,6 @@ export function ResultsScreen() {
   if (state.status === "loading") {
     return <div className={styles.messageCard} role="status">Crunching your run…</div>;
   }
-  if (state.status === "invalid-share") {
-    return (
-      <div className={styles.messageCard}>
-        <span className={styles.eyebrow}>bad result link</span>
-        <h1>This share got scrambled.</h1>
-        <p>Ask the sender for a fresh result link.</p>
-        <Link className={styles.nextButton} href="/" prefetch={false}>take a test →</Link>
-      </div>
-    );
-  }
   if (state.status === "missing") {
     return (
       <div className={styles.messageCard}>
@@ -552,5 +609,23 @@ export function ResultsScreen() {
       </div>
     );
   }
-  return <ResultView result={state.result} shared={state.shared} />;
+  return <ResultView result={state.result} />;
+}
+
+export function SharedResultScreen({ token }: { token: string }) {
+  const result = useMemo(() => decodeSharedResult(token), [token]);
+  if (!result) {
+    return (
+      <div className={styles.sharedPage}>
+        <SharedBrand />
+        <div className={styles.messageCard}>
+          <span className={styles.eyebrow}>bad result link</span>
+          <h1>This share got scrambled.</h1>
+          <p>Ask the sender for a fresh result link, or set your own score.</p>
+          <Link className={styles.nextButton} href="/" prefetch={false}>take a test →</Link>
+        </div>
+      </div>
+    );
+  }
+  return <SharedResultView result={result} />;
 }

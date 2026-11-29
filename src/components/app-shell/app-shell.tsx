@@ -18,11 +18,13 @@ const navItems = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const sharedView = pathname.startsWith("/share/");
   const { theme, setTheme } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const auth = useAuth();
 
   useEffect(() => {
+    if (sharedView) return;
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       const commandShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
       if (event.key === "Escape" || commandShortcut) {
@@ -40,7 +42,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [sharedView]);
+
+  if (sharedView) {
+    return (
+      <div className={`${styles.shell} ${styles.sharedShell}`}>
+        <svg className={styles.doodles} aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
+          <path d="M70 160c25-35 50 35 75 0s50 35 75 0" />
+          <path d="M1210 140l9 24 25 1-20 15 7 25-21-14-21 14 7-25-20-15 25-1z" />
+          <path d="M1260 690c25-35 50 35 75 0s50 35 75 0" />
+        </svg>
+        <main className={`${styles.main} ${styles.sharedMain}`}>{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.shell}>
