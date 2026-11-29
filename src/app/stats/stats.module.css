@@ -12,7 +12,7 @@
 .panel { padding: var(--space-5); }
 .panel h2 { margin: 0 0 var(--space-4); font: 1.4rem/1 var(--font-display); text-transform: var(--label-transform); }
 .trend { min-height: 18rem; }
-.emptyChart { display: grid; place-items: center; min-height: 12rem; border: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent); color: var(--muted); text-align: center; }
+.emptyChart { display: grid; place-items: center; min-height: 12rem; border: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent); color: color-mix(in srgb, var(--ink) 72%, transparent); text-align: center; }
 .trendChart { display: block; width: 100%; height: auto; }
 .gridLine { stroke: color-mix(in srgb, var(--ink) 16%, transparent); stroke-width: 1.5; stroke-dasharray: 5 6; }
 .axisLabel { fill: color-mix(in srgb, var(--ink) 60%, transparent); font: 11px var(--font-ui); }

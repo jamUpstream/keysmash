@@ -29,13 +29,13 @@
 .startBadge[data-status="running"] { opacity: 0; }
 .startBadge[data-status="paused"] { background: var(--yellow); color: var(--accent-ink); }
 .startBadge[data-status="finished"] { background: var(--pink); color: var(--accent-ink); }
-.wordsViewport { position: relative; height: 5.1em; overflow: hidden; color: var(--muted); font: 500 var(--typing-size, 30px)/1.7 var(--font-typing-selected, var(--font-type)); cursor: text; }
+.wordsViewport { position: relative; height: 5.1em; overflow: hidden; color: var(--typing-pending); font: 500 var(--typing-size, 30px)/1.7 var(--font-typing-selected, var(--font-type)); cursor: text; }
 .wordsTrack { --words-shift: 0px; --words-shift-x: 0px; transform: translate(var(--words-shift-x), var(--words-shift)); transition: transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .word { display: inline-block; margin-right: 0.62em; white-space: nowrap; }
 .zenPrompt { margin-right: 0.6em; color: color-mix(in srgb, var(--muted) 75%, transparent); }
 .word > span { position: relative; }
 .word > span > span { position: relative; z-index: 3; }
-.pendingCharacter { color: var(--muted); }
+.pendingCharacter { color: var(--typing-pending); }
 .correct { color: var(--ink); }
 .incorrect { border-radius: 2px; background: var(--pink); color: var(--accent-ink); text-decoration: underline 2px; text-underline-offset: 0.14em; }
 .extra { border-radius: 2px; background: var(--blue); color: var(--surface); text-decoration: underline 2px wavy; text-underline-offset: 0.14em; }

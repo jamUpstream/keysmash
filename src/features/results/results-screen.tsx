@@ -6,11 +6,12 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 
 import { useTheme } from "@/components/theme/theme-provider";
 import { localStore } from "@/data/local/local-store";
+import { resultsUpdatedEvent } from "@/data/remote/sync-queue";
 import { isTypingResult, type TypingResult } from "@/data/types";
 import { useSettings } from "@/features/settings/settings-provider";
 import { useAuth } from "@/features/auth/auth-provider";
 
-import { sessionResultKey } from "./result-factory";
+import { resultStorageMessage, sessionResultKey } from "./result-factory";
 import styles from "./results-screen.module.css";
 
 const syncStripKey = "keysmash.sync-strip-dismissed";
@@ -172,6 +173,7 @@ function ResultView({ result }: { result: TypingResult }) {
   const { theme } = useTheme();
   const { settings } = useSettings();
   const auth = useAuth();
+  const storageMessage = resultStorageMessage(result, Boolean(auth.user));
   const [stripVisible, setStripVisible] = useState(false);
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
@@ -282,7 +284,7 @@ function ResultView({ result }: { result: TypingResult }) {
       </section>
 
       <div className={styles.bottomRow}>
-        <p><strong>{auth.user ? "Synced and saved locally." : "Saved on this device only."}</strong> {auth.user ? "Logout keeps this local copy." : "Clearing browser data removes guest history."}</p>
+        <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
         <div className={styles.actions}>
           <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
@@ -301,7 +303,7 @@ export function ResultsScreen() {
 
   useEffect(() => {
     let active = true;
-    void (async () => {
+    const load = async () => {
       const id = new URLSearchParams(window.location.search).get("test");
       const sessionResult = readSessionResult();
       try {
@@ -312,9 +314,13 @@ export function ResultsScreen() {
       } catch {
         if (active) setState(sessionResult ? { status: "ready", result: sessionResult } : { status: "missing" });
       }
-    })();
+    };
+    void load();
+    const reload = () => void load();
+    window.addEventListener(resultsUpdatedEvent, reload);
     return () => {
       active = false;
+      window.removeEventListener(resultsUpdatedEvent, reload);
     };
   }, []);
 

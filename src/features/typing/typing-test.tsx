@@ -299,6 +299,9 @@ export function TypingTest() {
           type: command.type,
           t: Math.max(0, Math.round(nextSnapshot.elapsedMs)),
           ...(command.type === "character" ? { value: command.value } : {}),
+          ...(command.type === "character" || command.type === "space"
+            ? { correct }
+            : {}),
           ...(command.type === "backspace" && command.control ? { control: true } : {}),
         });
       }

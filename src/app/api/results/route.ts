@@ -1,5 +1,6 @@
 import { isTypingResult, type TypingResult } from "@/data/types";
 import { onlineFeaturesEnabled } from "@/lib/feature-flags";
+import { PayloadTooLargeError, readJsonWithLimit } from "@/lib/http/read-json";
 import {
   createAuthenticatedServerClient,
   createPublicServerClient,
@@ -47,15 +48,15 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!onlineFeaturesEnabled) return unavailable();
-  if (Number(request.headers.get("content-length") ?? 0) > 1_000_000) {
-    return Response.json({ error: "Payload too large." }, { status: 413 });
-  }
   const client = await authenticatedClient(request);
   if (!client) return Response.json({ error: "Unauthorized." }, { status: 401 });
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonWithLimit(request, 1_000_000);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError) {
+      return Response.json({ error: "Payload too large." }, { status: 413 });
+    }
     return Response.json({ error: "Invalid JSON." }, { status: 400 });
   }
   const result = typeof body === "object" && body !== null && "result" in body
@@ -86,6 +87,12 @@ export async function POST(request: Request) {
         reason: existing.data.rejection_reason,
       }];
     }
+  }
+  if (submission.error?.code === "P0001") {
+    return Response.json(
+      { error: "Too many results are syncing. Please retry shortly." },
+      { status: 429, headers: { "retry-after": "30" } },
+    );
   }
   if (submission.error && submission.error.code !== "23505") {
     return Response.json({ error: "Result was not accepted by the sync service." }, { status: 422 });

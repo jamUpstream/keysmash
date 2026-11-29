@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </svg>
       <header className={styles.header}>
         <Link className={styles.logo} href="/" aria-label="KEYSMASH test" prefetch={false}>
-          <span className={styles.logoKey}>K</span>
+          <span className={styles.logoKey} aria-hidden="true">K</span>
           <span className={styles.logoWord}>KEY<span>SMASH</span></span>
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">

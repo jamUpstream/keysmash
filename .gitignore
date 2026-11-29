@@ -1,4 +1,6 @@
 .playwright-cli/
+playwright-report/
+test-results/
 output/
 .next/
 node_modules/

@@ -25,7 +25,7 @@ Requirement precedence is: the current user request and later approvals, confirm
 | Online data | Supabase Auth and Postgres, enabled only by `NEXT_PUBLIC_ONLINE_FEATURES=true` | Online capability remains removable, and flag-off performs zero Supabase requests. |
 | Validation | Shared TypeScript schemas at storage and API boundaries | Rejects corrupt local records and untrusted remote payloads without using `any` or `ts-ignore`. |
 | Charts | Lightweight accessible SVG components | Avoids a heavy chart package and gives full control over theme styling and reduced motion. |
-| Tests | Vitest for engine, generators, metrics, and stores; React Testing Library for focused UI behavior | Fast unit coverage around the riskiest logic. Browser smoke tests may be added for critical keyboard flows if unit coverage cannot prove them. |
+| Tests | Vitest for engine, generators, metrics, and stores; Playwright for critical browser flows | Fast unit coverage around risky logic plus repeatable keyboard, persistence, and security-header checks in Chromium. |
 | Quality | ESLint, `tsc --noEmit`, formatting check, Lighthouse, and bundle inspection | Enforces each milestone gate and the final performance/accessibility targets. |
 | PWA | Web manifest, install icons, and a generated service worker compatible with the locked Next.js release | Offline app shell and local test data; the exact service-worker integration is locked during milestone f against the installed framework version. |
 | Fonts | `next/font` self-hosted output for Bowlby One, Archivo, Space Mono, Fredoka, and Sono | Preserves the supplied design and works after installation without runtime font requests. |
@@ -175,7 +175,7 @@ Database: `keysmash`, versioned migrations.
 - accepted 15-second and 60-second time results only, linked one-to-one to a result.
 - public read through daily and all-time views that expose rank, display name, mode, WPM, accuracy, and completion time, never keystroke logs or private profile fields.
 
-RLS policies restrict profile and result reads to the owner; leaderboard views are public read-only. The Supabase service credential exists only in Vercel server environment variables. The client receives only the publishable/anonymous key.
+RLS policies restrict profile and result reads to the owner; leaderboard views are public read-only. No service-role credential is used by the app: server routes forward the signed-in user's token, and the client receives only the publishable key.
 
 ## 5. Headless typing-engine specification
 

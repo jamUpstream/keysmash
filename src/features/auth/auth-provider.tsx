@@ -15,7 +15,11 @@ import {
 
 import { localStore } from "@/data/local/local-store";
 import { mergeRemoteHistory, flushSyncQueue } from "@/data/remote/sync";
-import { enqueueResult, syncRequestedEvent } from "@/data/remote/sync-queue";
+import {
+  enqueueResult,
+  isGuestImportCandidate,
+  syncRequestedEvent,
+} from "@/data/remote/sync-queue";
 import { onlineFeaturesEnabled } from "@/lib/feature-flags";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
@@ -56,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const results = await localStore.listResults();
-    setImportCount(results.filter((result) => result.syncState !== "synced").length);
+    setImportCount(results.filter(isGuestImportCandidate).length);
   }, []);
 
   useEffect(() => {
@@ -99,8 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user || importing) return;
     setImporting(true);
     try {
-      const results = await localStore.listResults();
-      for (const result of results) await enqueueResult(result);
+      const results = (await localStore.listResults()).filter(isGuestImportCandidate);
+      for (const result of results) await enqueueResult(result, user.id);
       await flushSyncQueue();
       await mergeRemoteHistory();
       localStorage.setItem(importDecisionKey(user.id), "imported");

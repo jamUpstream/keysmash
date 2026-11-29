@@ -23,6 +23,7 @@ export interface KeystrokeEntry {
   t: number;
   value?: string;
   control?: boolean;
+  correct?: boolean;
 }
 
 export interface TypingResult {
@@ -41,6 +42,7 @@ export interface TypingResult {
   isPersonalBest: boolean;
   syncState: SyncState;
   syncReason?: string;
+  syncOwnerId?: string;
 }
 
 export type ResultDraft = Omit<TypingResult, "isPersonalBest">;
@@ -110,14 +112,16 @@ export function isTypingResult(value: unknown): value is TypingResult {
           Number.isFinite(entry.t) &&
           entry.t >= 0 &&
           (entry.value === undefined || typeof entry.value === "string") &&
-          (entry.control === undefined || typeof entry.control === "boolean"),
+          (entry.control === undefined || typeof entry.control === "boolean") &&
+          (entry.correct === undefined || typeof entry.correct === "boolean"),
         ))) &&
     typeof value.isPersonalBest === "boolean" &&
     (value.syncState === "local" ||
       value.syncState === "queued" ||
       value.syncState === "synced" ||
       value.syncState === "rejected") &&
-    (value.syncReason === undefined || typeof value.syncReason === "string")
+    (value.syncReason === undefined || typeof value.syncReason === "string") &&
+    (value.syncOwnerId === undefined || typeof value.syncOwnerId === "string")
   );
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createTypingEngine } from "@/core/engine";
 
-import { createResultDraft } from "./result-factory";
+import { createResultDraft, resultStorageMessage } from "./result-factory";
 
 describe("createResultDraft", () => {
   it("freezes a finished engine snapshot into a versioned local result", () => {
@@ -79,5 +79,36 @@ describe("createResultDraft", () => {
     zen.dispatch({ type: "character", value: "z", at: 100 });
     zen.dispatch({ type: "finish", at: 300 });
     expect(createResultDraft(zen.getSnapshot(), "zen-result").config.value).toBe("free");
+  });
+
+  it("reports queued and rejected sync states truthfully", () => {
+    const queued = {
+      ...createResultDraft(
+        (() => {
+          const engine = createTypingEngine({
+            config: {
+              mode: "zen",
+              seed: 11,
+              freedomMode: false,
+              confidenceMode: false,
+              stopOnError: "off",
+            },
+          });
+          engine.dispatch({ type: "character", value: "a", at: 100 });
+          engine.dispatch({ type: "finish", at: 200 });
+          return engine.getSnapshot();
+        })(),
+        "sync-message",
+      ),
+      isPersonalBest: true,
+      syncState: "queued" as const,
+    };
+    expect(resultStorageMessage(queued, true).title).toBe("Queued for sync.");
+    expect(resultStorageMessage({
+      ...queued,
+      syncState: "rejected",
+      syncReason: "metric_mismatch",
+    }, true).detail).toContain("metrics did not match");
+    expect(resultStorageMessage(queued, false).title).toBe("Saved on this device only.");
   });
 });

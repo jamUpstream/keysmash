@@ -24,6 +24,8 @@ The production build registers `/sw.js`, caches the test and local app shell, an
 
 ```bash
 npm test
+npx playwright install chromium # first browser-test run only
+npm run test:e2e
 npm run typecheck
 npm run lint
 npm run build
@@ -33,8 +35,8 @@ npm run build
 
 Measured against the production home page on November 28, 2026:
 
-- Lighthouse performance: 100
-- Lighthouse accessibility: 100
+- Lighthouse home: performance 99, accessibility 100, best practices 100
+- Lighthouse stats: accessibility 96 before the empty-state contrast correction in this hardening release
 - Offline browser flow: reload, complete test, results, and retained local stats passed with zero console errors
 - Manifest and service worker endpoints: HTTP 200 with the expected content types and no-cache service-worker header
 
@@ -70,5 +72,5 @@ For Vercel, add the same three environment variables for Production and Preview,
 - Public daily/all-time 15s/60s views return successfully; anonymous RPC submission is denied.
 - Authenticated results queue in IndexedDB, retry with capped exponential backoff, dedupe remotely, and merge back into local history.
 - Server anti-cheat checks duration, speed caps, metric relationships, monotonic timing, timing variance, and minimum timing data before leaderboard insertion.
-- `npm test`, strict typecheck, lint, production build, browser smoke checks, and flag-off zero-network verification pass.
-- Lighthouse production audit: performance 98, accessibility 100, best practices 100.
+- `npm test`, Playwright Chromium flows, strict typecheck, lint, production build, browser smoke checks, and flag-off zero-network verification pass.
+- Latest production audit before this hardening release: home performance 99, accessibility 100, best practices 100; stats accessibility 96 from the now-corrected empty-state contrast.

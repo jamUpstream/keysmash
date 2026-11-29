@@ -4,6 +4,7 @@ import type { TypingResult } from "../types";
 
 export interface SyncQueueEntry {
   resultId: string;
+  ownerUserId: string;
   result: TypingResult;
   attempts: number;
   nextAttemptAt: number;

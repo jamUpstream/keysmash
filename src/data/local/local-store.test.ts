@@ -98,4 +98,15 @@ describe("LocalStore", () => {
     expect(await store.listResults()).toHaveLength(2);
     expect((await store.getResult("original"))?.metrics.wpm).toBe(88);
   });
+
+  it("persists the account that owns a queued result", async () => {
+    await store.saveResult(draft("owned", 82, "2026-01-04T00:00:30.000Z"));
+    await store.updateSyncState("owned", "queued", undefined, "account-a");
+    await store.updateSyncState("owned", "synced");
+
+    expect(await store.getResult("owned")).toMatchObject({
+      syncState: "synced",
+      syncOwnerId: "account-a",
+    });
+  });
 });

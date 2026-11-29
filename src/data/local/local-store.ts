@@ -29,6 +29,7 @@ function toDraft(result: TypingResult): ResultDraft {
     keystrokeLog: result.keystrokeLog,
     syncState: result.syncState,
     syncReason: result.syncReason,
+    syncOwnerId: result.syncOwnerId,
   };
   return draft;
 }
@@ -122,11 +123,17 @@ export class LocalStore implements ResultStore {
     id: string,
     syncState: TypingResult["syncState"],
     syncReason?: string,
+    syncOwnerId?: string,
   ) {
     const database = await this.getDatabase();
     const result = await database.get("results", id);
     if (!isTypingResult(result)) return;
-    await database.put("results", { ...result, syncState, syncReason });
+    await database.put("results", {
+      ...result,
+      syncState,
+      syncReason,
+      syncOwnerId: syncOwnerId ?? result.syncOwnerId,
+    });
   }
 
   async clear() {

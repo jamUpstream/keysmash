@@ -8,22 +8,35 @@ export const syncRequestedEvent = "keysmash-sync-requested";
 export function retryDelay(attempts: number) {
   return Math.min(60 * 60_000, 2 ** Math.min(attempts, 11) * 2_000);
 }
-export async function enqueueResult(result: TypingResult, now = Date.now()) {
+export function isGuestImportCandidate(result: TypingResult) {
+  return result.syncState === "local" && result.syncOwnerId === undefined;
+}
+export async function enqueueResult(
+  result: TypingResult,
+  ownerUserId: string,
+  now = Date.now(),
+) {
   const database = await openLocalDatabase();
   const existing = await database.get("syncQueue", result.id);
-  const entry: SyncQueueEntry = existing ?? {
+  if (existing?.ownerUserId && existing.ownerUserId !== ownerUserId) {
+    database.close();
+    throw new Error("A queued result cannot be reassigned to another account.");
+  }
+  const entry: SyncQueueEntry = {
+    ...existing,
     resultId: result.id,
-    result: { ...result, syncState: "queued" },
-    attempts: 0,
-    nextAttemptAt: now,
-    queuedAt: now,
+    ownerUserId,
+    result: { ...result, syncState: "queued", syncOwnerId: ownerUserId },
+    attempts: existing?.attempts ?? 0,
+    nextAttemptAt: existing?.nextAttemptAt ?? now,
+    queuedAt: existing?.queuedAt ?? now,
   };
   await database.put("syncQueue", entry);
   database.close();
-  await localStore.updateSyncState(result.id, "queued");
+  await localStore.updateSyncState(result.id, "queued", undefined, ownerUserId);
 }
 
-export async function getDueQueue(now = Date.now()) {
+export async function getDueQueue(ownerUserId: string, now = Date.now()) {
   const database = await openLocalDatabase();
   const entries = await database.getAllFromIndex(
     "syncQueue",
@@ -31,7 +44,7 @@ export async function getDueQueue(now = Date.now()) {
     IDBKeyRange.upperBound(now),
   );
   database.close();
-  return entries;
+  return entries.filter((entry) => entry.ownerUserId === ownerUserId);
 }
 
 export async function completeQueueEntry(
