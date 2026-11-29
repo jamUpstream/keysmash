@@ -38,7 +38,6 @@
 .typist { display: flex; align-items: center; gap: .55rem; min-width: 15rem; }
 .typist a { color: var(--ink); font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: .2rem; }
 .typist a:hover { text-decoration-color: var(--pink); }
-.typist a small { display: block; margin-top: .12rem; color: color-mix(in srgb, var(--ink) 58%, transparent); font-size: .68rem; font-weight: 600; }
 .userTag { position: relative; display: inline-flex; align-items: center; padding: .22rem .42rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 10px)); background: var(--yellow); color: var(--accent-ink); font-size: .62rem; font-weight: 900; letter-spacing: .04em; }
 .userTag::after { position: absolute; z-index: 5; left: 50%; bottom: calc(100% + .55rem); width: max-content; max-width: 18rem; padding: .45rem .6rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 10px)); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-small); content: attr(data-tooltip); font-size: .72rem; font-weight: 700; letter-spacing: 0; line-height: 1.35; opacity: 0; pointer-events: none; transform: translate(-50%, .2rem); transition: opacity 160ms ease-out, transform 160ms ease-out; white-space: normal; }
 .userTag:hover::after, .userTag:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
