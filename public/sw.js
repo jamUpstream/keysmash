@@ -1,5 +1,5 @@
-const CACHE_NAME = "keysmash-shell-v1";
-const SHELL_ROUTES = ["/", "/stats", "/settings", "/results", "/manifest.webmanifest", "/icon.svg", "/icons/icon-192.svg", "/icons/icon-512.svg"];
+const CACHE_NAME = "keysmash-shell-v2";
+const SHELL_ROUTES = ["/", "/stats", "/settings", "/results", "/manifest.webmanifest", "/icon.svg", "/icons/keysmash-k-v2-192.png", "/icons/keysmash-k-v2-512.png"];
 
 function isCacheable(response) {
   return response.ok && (response.type === "basic" || response.type === "default");

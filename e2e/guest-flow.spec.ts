@@ -1,5 +1,23 @@
 import { expect, test } from "@playwright/test";
 
+test("PWA manifest and shell cache use the current install icons", async ({ request }) => {
+  const manifestResponse = await request.get("/manifest.webmanifest");
+  expect(manifestResponse.ok()).toBe(true);
+  const manifest = await manifestResponse.json() as {
+    icons?: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
+  };
+  expect(manifest.icons).toEqual([
+    { src: "/icons/keysmash-k-v2-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icons/keysmash-k-v2-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ]);
+
+  const workerResponse = await request.get("/sw.js");
+  const worker = await workerResponse.text();
+  expect(worker).toContain('const CACHE_NAME = "keysmash-shell-v2"');
+  expect(worker).toContain("/icons/keysmash-k-v2-192.png");
+  expect(worker).toContain("/icons/keysmash-k-v2-512.png");
+});
+
 test("guest test shell and security headers load", async ({ page }) => {
   const response = await page.goto("/?mode=words&value=10&seed=4242");
 
