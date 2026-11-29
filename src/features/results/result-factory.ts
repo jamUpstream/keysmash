@@ -1,6 +1,6 @@
 import type { EngineSnapshot } from "@/core/engine";
 import { generatorVersion } from "@/core/generation";
-import { resultModeKey, type ResultDraft } from "@/data/types";
+import { resultModeKey, type KeystrokeEntry, type ResultDraft } from "@/data/types";
 
 export const sessionResultKey = "keysmash.last-result";
 
@@ -8,6 +8,7 @@ export function createResultDraft(
   snapshot: EngineSnapshot,
   id: string,
   completedAt = new Date(),
+  keystrokeLog: readonly KeystrokeEntry[] = [],
 ): ResultDraft {
   if (snapshot.status !== "finished") {
     throw new Error("Only finished sessions can become results.");
@@ -44,6 +45,7 @@ export function createResultDraft(
     metrics: { ...snapshot.metrics },
     counts: { ...snapshot.counts },
     samples: snapshot.samples.map((sample) => ({ ...sample })),
+    keystrokeLog: keystrokeLog.map((entry) => ({ ...entry })),
     syncState: "local",
   };
 }

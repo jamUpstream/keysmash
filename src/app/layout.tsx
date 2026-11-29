@@ -16,6 +16,7 @@ import { PwaRegistration } from "@/components/pwa/pwa-registration";
 import { appearanceStorageKey } from "@/components/theme/theme-config";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SettingsProvider } from "@/features/settings/settings-provider";
+import { AuthProvider } from "@/features/auth/auth-provider";
 
 import "./globals.css";
 
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <PwaRegistration />
         <ThemeProvider>
           <SettingsProvider>
-            <AppShell>{children}</AppShell>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
           </SettingsProvider>
         </ThemeProvider>
       </body>

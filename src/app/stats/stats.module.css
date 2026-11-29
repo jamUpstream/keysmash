@@ -24,7 +24,15 @@
 .totals div { padding: var(--space-4); border: 2px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: max(2px, calc(var(--radius) - 8px)); }
 .totals dt { color: color-mix(in srgb, var(--ink) 64%, transparent); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .totals dd { margin: 0.2rem 0 0; font: 1.55rem/1 var(--font-display); }
-.activityPanel, .history { margin-top: var(--space-6); }
+.activityPanel, .history, .leaderboard { margin-top: var(--space-6); }
+.leaderboardHeader { display: flex; align-items: end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+.leaderboardHeader h2 { margin-bottom: .35rem; }
+.leaderboardHeader p, .leaderboard > p { margin: 0; color: color-mix(in srgb, var(--ink) 65%, transparent); }
+.leaderboardControls { display: flex; gap: .65rem; flex-wrap: wrap; }
+.leaderboard table { width: 100%; border-collapse: collapse; }
+.leaderboard th, .leaderboard td { padding: .65rem; border-bottom: 2px solid color-mix(in srgb, var(--ink) 15%, transparent); text-align: left; }
+.leaderboard th { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+.leaderboardLogin { margin-top: 1rem; padding: .6rem .85rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); font: inherit; font-weight: 900; cursor: pointer; }
 .sectionHeading, .historyHeader { display: flex; align-items: end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
 .sectionHeading h2, .historyHeader h2 { margin-bottom: var(--space-2); }
 .sectionHeading p, .historyHeader p { margin: 0; color: color-mix(in srgb, var(--ink) 62%, transparent); font-size: 0.82rem; }
@@ -65,4 +73,5 @@
   .pbGrid { grid-template-columns: 1fr; }
   .sectionHeading, .historyHeader { align-items: start; flex-direction: column; }
   .heatLegend { display: none; }
+  .leaderboardHeader { align-items: start; flex-direction: column; }
 }

@@ -26,7 +26,9 @@ function toDraft(result: TypingResult): ResultDraft {
     metrics: result.metrics,
     counts: result.counts,
     samples: result.samples,
+    keystrokeLog: result.keystrokeLog,
     syncState: result.syncState,
+    syncReason: result.syncReason,
   };
   return draft;
 }
@@ -116,8 +118,25 @@ export class LocalStore implements ResultStore {
     return { imported, skipped: results.length - imported };
   }
 
+  async updateSyncState(
+    id: string,
+    syncState: TypingResult["syncState"],
+    syncReason?: string,
+  ) {
+    const database = await this.getDatabase();
+    const result = await database.get("results", id);
+    if (!isTypingResult(result)) return;
+    await database.put("results", { ...result, syncState, syncReason });
+  }
+
   async clear() {
-    await (await this.getDatabase()).clear("results");
+    const database = await this.getDatabase();
+    const transaction = database.transaction(["results", "syncQueue"], "readwrite");
+    await Promise.all([
+      transaction.objectStore("results").clear(),
+      transaction.objectStore("syncQueue").clear(),
+      transaction.done,
+    ]);
   }
 
   async close() {

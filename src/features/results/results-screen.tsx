@@ -8,6 +8,7 @@ import { useTheme } from "@/components/theme/theme-provider";
 import { localStore } from "@/data/local/local-store";
 import { isTypingResult, type TypingResult } from "@/data/types";
 import { useSettings } from "@/features/settings/settings-provider";
+import { useAuth } from "@/features/auth/auth-provider";
 
 import { sessionResultKey } from "./result-factory";
 import styles from "./results-screen.module.css";
@@ -170,6 +171,7 @@ function ResultView({ result }: { result: TypingResult }) {
   const router = useRouter();
   const { theme } = useTheme();
   const { settings } = useSettings();
+  const auth = useAuth();
   const [stripVisible, setStripVisible] = useState(false);
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
@@ -226,10 +228,10 @@ function ResultView({ result }: { result: TypingResult }) {
           && (result.isPersonalBest || result.metrics.accuracy >= 100)}
       />
       <p className={styles.srOnly} aria-live="polite">{summary}</p>
-      {stripVisible ? (
+      {stripVisible && !auth.user && auth.enabled ? (
         <aside className={styles.syncStrip} aria-label="Guest account notice">
           <span aria-hidden="true">↗</span>
-          <p><strong>Keep this run.</strong> Login to sync your history and join the leaderboard.</p>
+          <p><strong>Keep this run.</strong> <button type="button" onClick={auth.openLogin}>Login to sync</button> your history and join the leaderboard.</p>
           <button
             type="button"
             aria-label="Dismiss login notice"
@@ -280,7 +282,7 @@ function ResultView({ result }: { result: TypingResult }) {
       </section>
 
       <div className={styles.bottomRow}>
-        <p><strong>Saved on this device only.</strong> Clearing browser data removes guest history.</p>
+        <p><strong>{auth.user ? "Synced and saved locally." : "Saved on this device only."}</strong> {auth.user ? "Logout keeps this local copy." : "Clearing browser data removes guest history."}</p>
         <div className={styles.actions}>
           <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>

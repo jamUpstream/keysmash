@@ -17,6 +17,9 @@
 .actions { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .commandButton kbd { padding: 0.18rem 0.42rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 12px)); background: var(--surface); box-shadow: 0 2px 0 var(--line); font-family: var(--font-type); font-size: 0.7rem; }
 .loginButton { background: var(--yellow); }
+.importBanner { display: flex; align-items: center; gap: .7rem; width: min(58rem, calc(100% - 2rem)); margin: 0 auto 1rem; padding: .65rem .8rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--blue); color: var(--accent-ink); }
+.importBanner p { flex: 1; margin: 0; }
+.importBanner button { padding: .45rem .7rem; border: 2px solid var(--line); border-radius: max(2px, calc(var(--radius) - 8px)); background: var(--surface); color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
 .main { flex: 1; width: min(var(--content-width), calc(100% - 3.5rem)); margin: 0 auto; padding: 0.5rem 0 3rem; }
 .footer { margin-top: auto; transition: opacity var(--motion-medium) ease-out, transform var(--motion-medium) cubic-bezier(.25, 1, .5, 1); }
 .hazard { height: 0.9rem; border-block: var(--border-width) solid var(--line); background: repeating-linear-gradient(-45deg, var(--ink) 0 14px, var(--yellow) 14px 28px); }
@@ -44,6 +47,7 @@
   .main { width: calc(100% - 1.75rem); }
   .footerInner { padding-inline: 0.9rem; }
   .themeToggle { display: none; }
+  .importBanner { flex-wrap: wrap; }
 }
 
 @media (max-width: 28rem) {

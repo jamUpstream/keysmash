@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { CommandPalette } from "@/components/command-palette/command-palette";
 import { useTheme } from "@/components/theme/theme-provider";
+import { displayName, useAuth } from "@/features/auth/auth-provider";
 
 import styles from "./app-shell.module.css";
 
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const auth = useAuth();
 
   useEffect(() => {
     function handleKeyDown(event: globalThis.KeyboardEvent) {
@@ -69,9 +71,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className={styles.commandButton} type="button" onClick={() => setPaletteOpen(true)}>
             <kbd>esc</kbd><span>Commands</span>
           </button>
-          <button className={styles.loginButton} type="button">Login</button>
+          {auth.enabled ? auth.user ? (
+            <button className={styles.loginButton} type="button" onClick={() => void auth.signOut()} title="Logout keeps the local copy of your results">
+              {displayName(auth.user)} · logout
+            </button>
+          ) : (
+            <button className={styles.loginButton} type="button" onClick={auth.openLogin}>Login</button>
+          ) : null}
         </div>
       </header>
+      {auth.user && auth.importCount > 0 ? (
+        <aside className={styles.importBanner} aria-label="Import local results">
+          <p><strong>{auth.importCount} local {auth.importCount === 1 ? "result" : "results"} found.</strong> Bring them into this account?</p>
+          <button type="button" onClick={() => void auth.importLocalResults()}>import now</button>
+          <button type="button" onClick={auth.skipImport}>skip</button>
+        </aside>
+      ) : null}
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
         <div className={styles.hazard} />

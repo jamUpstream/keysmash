@@ -1,6 +1,6 @@
 # KEYSMASH implementation plan
 
-Status: Gate 2, awaiting approval
+Status: Milestone G implemented and audited
 
 ## 1. Confirmed decisions
 
@@ -318,6 +318,8 @@ consistency = 100 * (1 - tanh(cv + cv^3/3 + cv^5/5))
 - Anti-cheat checks: authenticated ownership, idempotent result ID, minimum duration, WPM ceiling, plausible character/accuracy/consistency relationships, monotonic timings, and keystroke-interval variance. Rejection is explicit and never deletes the local result.
 - Exit: flag-off makes zero network requests; flag-on sync survives offline/online transitions without duplicates; RLS and route tests prove cross-user isolation.
 - Finish with functional, security, reliability, performance, accessibility, and Vercel deployment audits. Replay is included only if the core milestones remain stable, as originally marked optional.
+
+Implemented November 29, 2026. The live `Keysmash` Supabase project now has the committed migration, owner-only result/profile RLS, public read-only leaderboard views, and an authenticated database submission function. The app uses a publishable key only: submission ownership and anti-cheat validation remain enforced in Postgres. Replay remains deferred as the original brief marked it optional.
 
 ## 9. Gate routine
 

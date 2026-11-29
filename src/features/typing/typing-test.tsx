@@ -28,8 +28,9 @@ import {
 } from "@/core/generation";
 import type { QuoteLength } from "@/core/word-lists/quotes";
 import { localStore } from "@/data/local/local-store";
+import { queueResultForCurrentUser } from "@/data/remote/sync";
 import { recordTestStarted } from "@/data/local/session-stats";
-import type { TypingResult } from "@/data/types";
+import type { KeystrokeEntry, TypingResult } from "@/data/types";
 import {
   createResultDraft,
   sessionResultKey,
@@ -197,6 +198,7 @@ export function TypingTest() {
   const pendingRestartRef = useRef(false);
   const initializedVisitRef = useRef(false);
   const savedCompletionRef = useRef(new WeakMap<TypingEngine, number>());
+  const keystrokeLogRef = useRef<KeystrokeEntry[]>([]);
   const snapshot = useEngineSnapshot(engine);
   const accessibleTarget = useMemo(
     () => selection.mode === "zen" ? "Free typing area" : snapshot.targetWords.join(" "),
@@ -215,6 +217,7 @@ export function TypingTest() {
 
   const applySession = useCallback((nextSelection: Selection, seed: number, sessionSettings = settings) => {
     pendingRestartRef.current = false;
+    keystrokeLogRef.current = [];
     seedRef.current = seed;
     setEngine(createSession(nextSelection, seed, sessionSettings));
     setSelection(nextSelection);
@@ -246,12 +249,18 @@ export function TypingTest() {
           finishedSnapshot,
           crypto.randomUUID(),
           new Date(),
+          keystrokeLogRef.current,
         );
         let result: TypingResult;
         try {
           result = await localStore.saveResult(draft);
         } catch {
           result = { ...draft, isPersonalBest: false };
+        }
+        try {
+          await queueResultForCurrentUser(result);
+        } catch {
+          // A sync failure never blocks the local result or the results screen.
         }
         sessionStorage.setItem(sessionResultKey, JSON.stringify(result));
         router.push(`/results?test=${encodeURIComponent(result.id)}`);
@@ -279,6 +288,20 @@ export function TypingTest() {
         correct = before.currentInput === before.targetWords[before.currentWordIndex];
       }
       const nextSnapshot = engine.dispatch(command);
+      if (command.type === "restart") {
+        keystrokeLogRef.current = [];
+      } else if (
+        command.type === "character" ||
+        command.type === "space" ||
+        command.type === "backspace"
+      ) {
+        keystrokeLogRef.current.push({
+          type: command.type,
+          t: Math.max(0, Math.round(nextSnapshot.elapsedMs)),
+          ...(command.type === "character" ? { value: command.value } : {}),
+          ...(command.type === "backspace" && command.control ? { control: true } : {}),
+        });
+      }
       if (before.status === "idle" && nextSnapshot.status === "running") {
         recordTestStarted();
       }

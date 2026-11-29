@@ -6,6 +6,10 @@ import styles from "@/app/stats/stats.module.css";
 import { localStore } from "@/data/local/local-store";
 import { readTestsStarted } from "@/data/local/session-stats";
 import type { TypingResult } from "@/data/types";
+import { resultsUpdatedEvent } from "@/data/remote/sync-queue";
+import { useAuth } from "@/features/auth/auth-provider";
+
+import { LeaderboardPanel } from "./leaderboard-panel";
 
 import {
   buildActivityDays,
@@ -82,17 +86,20 @@ function TrendChart({ results }: { results: readonly TypingResult[] }) {
 }
 
 export function StatsScreen() {
+  const auth = useAuth();
   const [state, setState] = useState<{ status: "loading" | "ready" | "error"; results: TypingResult[]; startedTests: number }>({ status: "loading", results: [], startedTests: 0 });
   const [filter, setFilter] = useState<HistoryFilter>("all");
   const [sortKey, setSortKey] = useState<HistorySortKey>("completedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("descending");
   useEffect(() => {
     let active = true;
-    void localStore.listResults().then(
+    const load = () => void localStore.listResults().then(
       (results) => { if (active) setState({ status: "ready", results, startedTests: readTestsStarted() }); },
       () => { if (active) setState({ status: "error", results: [], startedTests: readTestsStarted() }); },
     );
-    return () => { active = false; };
+    load();
+    window.addEventListener(resultsUpdatedEvent, load);
+    return () => { active = false; window.removeEventListener(resultsUpdatedEvent, load); };
   }, []);
 
   const bests = useMemo(() => getPersonalBests(state.results), [state.results]);
@@ -114,7 +121,7 @@ export function StatsScreen() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.pageHeader}><h1>Your stats</h1><span>saved on this device only</span></header>
+      <header className={styles.pageHeader}><h1>Your stats</h1><span>{auth.user ? "synced + saved locally" : "saved on this device only"}</span></header>
 
       <section className={styles.pbGrid} aria-label="Personal bests">
         {personalBestModes.map(([mode, value]) => {
@@ -142,6 +149,8 @@ export function StatsScreen() {
         </div>
       </section>
 
+      <LeaderboardPanel />
+
       <section className={`${styles.panel} ${styles.history}`}>
         <div className={styles.historyHeader}><div><h2>History</h2><p>{state.status === "loading" ? "Loading local results…" : state.status === "error" ? "Local history could not be read." : `${history.length} ${history.length === 1 ? "result" : "results"}`}</p></div><div className={styles.filters} aria-label="Filter history by mode">{historyFilters.map((value) => <button className={filter === value ? styles.selected : undefined} type="button" aria-pressed={filter === value} key={value} onClick={() => setFilter(value)}>{value}</button>)}</div></div>
         <div className={styles.tableScroll}>
@@ -154,7 +163,7 @@ export function StatsScreen() {
           </table>
         </div>
       </section>
-      <p className={styles.localNote}>Clearing browser data removes this guest history.</p>
+      <p className={styles.localNote}>{auth.user ? "Logout keeps the local copy. Clear local data does not delete synced account history." : "Clearing browser data removes this guest history."}</p>
     </div>
   );
 }

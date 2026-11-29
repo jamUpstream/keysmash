@@ -12,5 +12,6 @@ export interface ResultStore {
   getPersonalBest(mode: ResultMode, value: number | string): Promise<TypingResult | undefined>;
   listResults(): Promise<TypingResult[]>;
   importResults(results: readonly TypingResult[]): Promise<ImportSummary>;
+  updateSyncState(id: string, state: TypingResult["syncState"], reason?: string): Promise<void>;
   clear(): Promise<void>;
 }

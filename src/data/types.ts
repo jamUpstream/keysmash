@@ -16,6 +16,15 @@ export interface ResultConfig {
   numbers?: boolean;
 }
 
+export type SyncState = "local" | "queued" | "synced" | "rejected";
+
+export interface KeystrokeEntry {
+  type: "character" | "space" | "backspace";
+  t: number;
+  value?: string;
+  control?: boolean;
+}
+
 export interface TypingResult {
   schemaVersion: 1;
   id: string;
@@ -28,8 +37,10 @@ export interface TypingResult {
   metrics: TypingMetrics;
   counts: CharacterCounts;
   samples: readonly SecondSample[];
+  keystrokeLog?: readonly KeystrokeEntry[];
   isPersonalBest: boolean;
-  syncState: "local";
+  syncState: SyncState;
+  syncReason?: string;
 }
 
 export type ResultDraft = Omit<TypingResult, "isPersonalBest">;
@@ -90,8 +101,23 @@ export function isTypingResult(value: unknown): value is TypingResult {
     hasFiniteNumbers(value.metrics, ["wpm", "raw", "accuracy", "consistency"]) &&
     hasFiniteNumbers(value.counts, ["correct", "incorrect", "extra", "missed"]) &&
     validSamples &&
+    (value.keystrokeLog === undefined ||
+      (Array.isArray(value.keystrokeLog) &&
+        value.keystrokeLog.every((entry) =>
+          isRecord(entry) &&
+          (entry.type === "character" || entry.type === "space" || entry.type === "backspace") &&
+          typeof entry.t === "number" &&
+          Number.isFinite(entry.t) &&
+          entry.t >= 0 &&
+          (entry.value === undefined || typeof entry.value === "string") &&
+          (entry.control === undefined || typeof entry.control === "boolean"),
+        ))) &&
     typeof value.isPersonalBest === "boolean" &&
-    value.syncState === "local"
+    (value.syncState === "local" ||
+      value.syncState === "queued" ||
+      value.syncState === "synced" ||
+      value.syncState === "rejected") &&
+    (value.syncReason === undefined || typeof value.syncReason === "string")
   );
 }
 
