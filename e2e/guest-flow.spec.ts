@@ -53,7 +53,17 @@ test("guest can finish a words test and keep the result locally", async ({ page 
   await page.getByRole("button", { name: "share result" }).click();
   const shareDialog = page.getByRole("dialog", { name: "Share your smash." });
   await expect(shareDialog).toBeVisible();
-  await expect(shareDialog.getByRole("img", { name: /result card/i })).toBeVisible();
+  const cardPreview = shareDialog.getByRole("img", { name: /result card/i });
+  const shareImageButton = shareDialog.getByRole("button", { name: "share image" });
+  await expect(cardPreview).toBeVisible();
+  const desktopCardBox = await cardPreview.boundingBox();
+  const desktopButtonBox = await shareImageButton.boundingBox();
+  expect(desktopButtonBox?.y).toBeGreaterThanOrEqual((desktopCardBox?.y ?? 0) + (desktopCardBox?.height ?? 0));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCardBox = await cardPreview.boundingBox();
+  const mobileButtonBox = await shareImageButton.boundingBox();
+  expect(mobileButtonBox?.y).toBeGreaterThanOrEqual((mobileCardBox?.y ?? 0) + (mobileCardBox?.height ?? 0));
 
   const downloadPromise = page.waitForEvent("download");
   await shareDialog.getByRole("button", { name: "save photo" }).click();
