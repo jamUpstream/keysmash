@@ -63,16 +63,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!onlineFeaturesEnabled) return;
     const client = getBrowserSupabaseClient();
     if (!client) return;
-    let active = true;
-    void client.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      void refreshImportOffer(data.session?.user ?? null);
-      if (data.session) {
-        void flushSyncQueue();
-        void mergeRemoteHistory().catch(() => undefined);
-      }
-    });
     const { data } = client.auth.onAuthStateChange(
       (_event: AuthChangeEvent, nextSession: Session | null) => {
         setSession(nextSession);
@@ -87,7 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     );
     return () => {
-      active = false;
       data.subscription.unsubscribe();
     };
   }, [refreshImportOffer]);

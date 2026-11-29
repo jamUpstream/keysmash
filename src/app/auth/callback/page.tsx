@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { onlineFeaturesEnabled } from "@/lib/feature-flags";
 
 export default function AuthCallbackPage() {
-  const router = useRouter();
   const [message, setMessage] = useState(
     onlineFeaturesEnabled ? "Finishing login…" : "Online features are disabled.",
   );
@@ -17,12 +15,13 @@ export default function AuthCallbackPage() {
     if (!client) return;
     const code = new URLSearchParams(window.location.search).get("code");
     void (code ? client.auth.exchangeCodeForSession(code) : client.auth.getSession()).then(
-      ({ error }) => {
+      ({ data, error }) => {
         if (error) setMessage(error.message);
-        else router.replace("/stats");
+        else if (!data.session) setMessage("Login did not create a session. Please try again.");
+        else window.location.replace("/stats");
       },
     );
-  }, [router]);
+  }, []);
 
   return <div role="status">{message}</div>;
 }
