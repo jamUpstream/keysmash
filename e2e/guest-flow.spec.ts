@@ -29,6 +29,15 @@ test("guest test shell and security headers load", async ({ page }) => {
 });
 
 test("guest can finish a words test and keep the result locally", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => sessionStorage.setItem("keysmash.e2e-share", text),
+      },
+    });
+  });
   await page.goto("/?mode=words&value=10&seed=4242");
   await page.locator("#keysmash-loader").waitFor({ state: "detached" });
   const words = await page.locator("[class*='wordsTrack'] > [class*='word']").allTextContents();
@@ -39,6 +48,9 @@ test("guest can finish a words test and keep the result locally", async ({ page 
   await expect(page).toHaveURL(/\/results\?test=/);
   await expect(page.getByRole("heading", { name: "You smashed it." })).toBeVisible();
   await expect(page.getByText("Saved on this device only.")).toBeVisible();
+  await page.getByRole("button", { name: "share result" }).click();
+  await expect(page.getByRole("button", { name: "copied!" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("keysmash.e2e-share"))).toContain("KEYSMASH");
 });
 
 test("command palette keeps the keyboard selection in view", async ({ page }) => {

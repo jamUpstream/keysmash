@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createTypingEngine } from "@/core/engine";
 
-import { createResultDraft, resultStorageMessage } from "./result-factory";
+import { createResultDraft, resultShareText, resultStorageMessage } from "./result-factory";
 
 describe("createResultDraft", () => {
   it("freezes a finished engine snapshot into a versioned local result", () => {
@@ -135,5 +135,28 @@ describe("createResultDraft", () => {
       syncReason: "metric_mismatch",
     }, true).detail).toContain("metrics did not match");
     expect(resultStorageMessage(queued, false).title).toBe("Saved on this device only.");
+  });
+
+  it("formats a compact result for native share and clipboard fallback", () => {
+    const engine = createTypingEngine({
+      config: {
+        mode: "words",
+        wordCount: 1,
+        seed: 12,
+        freedomMode: false,
+        confidenceMode: false,
+        stopOnError: "off",
+      },
+      targetWords: ["go"],
+    });
+    engine.dispatch({ type: "character", value: "g", at: 100 });
+    engine.dispatch({ type: "character", value: "o", at: 600 });
+    const draft = createResultDraft(engine.getSnapshot(), "share-result");
+
+    expect(resultShareText({
+      ...draft,
+      metrics: { ...draft.metrics, wpm: 72.4, accuracy: 98.6, consistency: 91.25 },
+      isPersonalBest: true,
+    })).toBe("I smashed 72 WPM with 98.6% accuracy on KEYSMASH.\n1 word test • 91.3% consistency");
   });
 });

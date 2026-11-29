@@ -11,7 +11,7 @@ import { isTypingResult, type TypingResult } from "@/data/types";
 import { useSettings } from "@/features/settings/settings-provider";
 import { useAuth } from "@/features/auth/auth-provider";
 
-import { resultStorageMessage, sessionResultKey } from "./result-factory";
+import { resultShareText, resultStorageMessage, sessionResultKey } from "./result-factory";
 import styles from "./results-screen.module.css";
 
 const syncStripKey = "keysmash.sync-strip-dismissed";
@@ -175,6 +175,7 @@ function ResultView({ result }: { result: TypingResult }) {
   const auth = useAuth();
   const storageMessage = resultStorageMessage(result, Boolean(auth.user));
   const [stripVisible, setStripVisible] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "shared" | "copied" | "failed">("idle");
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
     value: String(result.config.value),
@@ -221,6 +222,38 @@ function ResultView({ result }: { result: TypingResult }) {
     () => `${Math.round(result.metrics.wpm)} words per minute, ${result.metrics.accuracy.toFixed(1)} percent accuracy, ${result.metrics.consistency.toFixed(1)} percent consistency.`,
     [result],
   );
+  const shareResult = async () => {
+    const text = resultShareText(result);
+    const url = window.location.origin;
+    setShareStatus("sharing");
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "KEYSMASH result", text, url });
+        setShareStatus("shared");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          setShareStatus("idle");
+          return;
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setShareStatus("copied");
+    } catch {
+      setShareStatus("failed");
+    }
+  };
+  const shareLabel = shareStatus === "sharing"
+    ? "sharing..."
+    : shareStatus === "shared"
+      ? "shared!"
+      : shareStatus === "copied"
+        ? "copied!"
+        : shareStatus === "failed"
+          ? "try again"
+          : "share result";
 
   return (
     <div className={styles.page}>
@@ -286,8 +319,22 @@ function ResultView({ result }: { result: TypingResult }) {
       <div className={styles.bottomRow}>
         <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
         <div className={styles.actions}>
+          <button
+            className={styles.shareButton}
+            type="button"
+            disabled={shareStatus === "sharing"}
+            onClick={() => void shareResult()}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+            </svg>
+            {shareLabel}
+          </button>
           <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
+          <span className={styles.srOnly} aria-live="polite">
+            {shareStatus === "shared" ? "Result shared." : shareStatus === "copied" ? "Result copied to clipboard." : shareStatus === "failed" ? "Could not share the result." : ""}
+          </span>
         </div>
       </div>
     </div>

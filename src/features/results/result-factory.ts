@@ -56,6 +56,17 @@ export function resultStorageMessage(result: TypingResult, signedIn: boolean) {
   };
 }
 
+export function resultShareText(result: TypingResult) {
+  const mode = result.config.mode === "time"
+    ? `${result.config.value}s time test`
+    : result.config.mode === "words"
+      ? `${result.config.value} word test`
+      : result.config.mode === "quote"
+        ? `${result.config.value} quote`
+        : "zen test";
+  return `I smashed ${Math.round(result.metrics.wpm)} WPM with ${result.metrics.accuracy.toFixed(1)}% accuracy on KEYSMASH.\n${mode} • ${result.metrics.consistency.toFixed(1)}% consistency`;
+}
+
 export function createResultDraft(
   snapshot: EngineSnapshot,
   id: string,

@@ -45,10 +45,13 @@
 .bottomRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-top: var(--space-6); }
 .bottomRow p { max-width: 31rem; margin: 0; color: color-mix(in srgb, var(--ink) 68%, transparent); font-size: 0.75rem; line-height: 1.5; }
 .actions { display: flex; gap: var(--space-3); }
-.repeatButton, .nextButton { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); text-decoration: none; text-transform: var(--label-transform); transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
+.repeatButton, .nextButton, .shareButton { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; text-transform: var(--label-transform); cursor: pointer; transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
 .nextButton { background: var(--lime); color: var(--accent-ink); }
+.shareButton { gap: .45rem; background: var(--pink); color: var(--accent-ink); }
+.shareButton svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.25; }
+.shareButton:disabled { opacity: .65; cursor: wait; }
 .actions kbd { margin-left: 0.55rem; padding: 0.1rem 0.35rem; border: 2px solid currentColor; border-radius: max(2px, calc(var(--radius) - 10px)); box-shadow: 0 2px 0 currentColor; font: 700 0.65rem/1.2 var(--font-type); }
-.repeatButton:active, .nextButton:active { box-shadow: none; transform: translate(4px, 4px); }
+.repeatButton:active, .nextButton:active, .shareButton:active:not(:disabled) { box-shadow: none; transform: translate(4px, 4px); }
 .messageCard { width: min(36rem, 100%); margin: clamp(3rem, 12vh, 8rem) auto; padding: var(--space-8); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); text-align: center; }
 .messageCard h1 { margin: 0 0 var(--space-3); font: 2.2rem/1 var(--font-display); text-transform: var(--label-transform); }
 .messageCard p { margin: 0 0 var(--space-6); }
@@ -98,5 +101,6 @@
   .metric:nth-child(-n+4) { border-bottom: var(--border-width) solid var(--line); }
   .bottomRow { align-items: stretch; flex-direction: column; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .shareButton { grid-column: 1 / -1; }
   .syncStrip > span { display: none; }
 }
