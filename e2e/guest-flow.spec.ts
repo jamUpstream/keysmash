@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 test("PWA manifest and shell cache use the current install icons", async ({ request }) => {
@@ -48,8 +50,16 @@ test("guest can finish a words test and keep the result locally", async ({ page 
   await expect(page).toHaveURL(/\/results\?test=/);
   await expect(page.getByRole("heading", { name: "You smashed it." })).toBeVisible();
   await expect(page.getByText("Saved on this device only.")).toBeVisible();
-  await page.getByRole("button", { name: "share result" }).click();
-  await expect(page.getByRole("button", { name: "copied!" })).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "save image" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^keysmash-words-\d+wpm\.png$/);
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Result card download was not written.");
+  expect((await readFile(downloadPath)).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+
+  await page.getByRole("button", { name: "share card" }).click();
+  await expect(page.getByRole("button", { name: "link copied!" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("keysmash.e2e-share"))).toContain("KEYSMASH");
 });
 

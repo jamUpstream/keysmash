@@ -11,6 +11,7 @@ import { isTypingResult, type TypingResult } from "@/data/types";
 import { useSettings } from "@/features/settings/settings-provider";
 import { useAuth } from "@/features/auth/auth-provider";
 
+import { createResultCardFile, downloadResultCard } from "./result-card";
 import { resultShareText, resultStorageMessage, sessionResultKey } from "./result-factory";
 import styles from "./results-screen.module.css";
 
@@ -175,7 +176,9 @@ function ResultView({ result }: { result: TypingResult }) {
   const auth = useAuth();
   const storageMessage = resultStorageMessage(result, Boolean(auth.user));
   const [stripVisible, setStripVisible] = useState(false);
-  const [shareStatus, setShareStatus] = useState<"idle" | "sharing" | "shared" | "copied" | "failed">("idle");
+  const [cardStatus, setCardStatus] = useState<
+    "idle" | "saving" | "saved" | "sharing" | "shared" | "image-copied" | "link-copied" | "failed"
+  >("idle");
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
     value: String(result.config.value),
@@ -222,38 +225,87 @@ function ResultView({ result }: { result: TypingResult }) {
     () => `${Math.round(result.metrics.wpm)} words per minute, ${result.metrics.accuracy.toFixed(1)} percent accuracy, ${result.metrics.consistency.toFixed(1)} percent consistency.`,
     [result],
   );
-  const shareResult = async () => {
+  const saveResultCard = async () => {
+    setCardStatus("saving");
+    try {
+      downloadResultCard(await createResultCardFile(result, theme));
+      setCardStatus("saved");
+    } catch {
+      setCardStatus("failed");
+    }
+  };
+  const shareResultCard = async () => {
     const text = resultShareText(result);
     const url = window.location.origin;
-    setShareStatus("sharing");
-    if (typeof navigator.share === "function") {
+    setCardStatus("sharing");
+    let file: File;
+    try {
+      file = await createResultCardFile(result, theme);
+    } catch {
+      setCardStatus("failed");
+      return;
+    }
+    if (
+      typeof navigator.share === "function"
+      && typeof navigator.canShare === "function"
+      && navigator.canShare({ files: [file] })
+    ) {
       try {
-        await navigator.share({ title: "KEYSMASH result", text, url });
-        setShareStatus("shared");
+        await navigator.share({ title: "KEYSMASH result", text, url, files: [file] });
+        setCardStatus("shared");
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
-          setShareStatus("idle");
+          setCardStatus("idle");
+          return;
+        }
+      }
+    }
+    if (typeof ClipboardItem === "function" && typeof navigator.clipboard?.write === "function") {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+        setCardStatus("image-copied");
+        return;
+      } catch {
+        // Some browsers expose image clipboard APIs but block image writes.
+      }
+    }
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "KEYSMASH result", text, url });
+        setCardStatus("shared");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          setCardStatus("idle");
           return;
         }
       }
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      setShareStatus("copied");
+      setCardStatus("link-copied");
     } catch {
-      setShareStatus("failed");
+      setCardStatus("failed");
     }
   };
-  const shareLabel = shareStatus === "sharing"
+  const busy = cardStatus === "saving" || cardStatus === "sharing";
+  const shareLabel = cardStatus === "sharing"
     ? "sharing..."
-    : shareStatus === "shared"
+    : cardStatus === "shared"
       ? "shared!"
-      : shareStatus === "copied"
-        ? "copied!"
-        : shareStatus === "failed"
-          ? "try again"
-          : "share result";
+      : cardStatus === "image-copied"
+        ? "image copied!"
+        : cardStatus === "link-copied"
+          ? "link copied!"
+          : cardStatus === "failed"
+            ? "try again"
+            : "share card";
+  const saveLabel = cardStatus === "saving"
+    ? "building..."
+    : cardStatus === "saved"
+      ? "saved!"
+      : "save image";
 
   return (
     <div className={styles.page}>
@@ -322,18 +374,39 @@ function ResultView({ result }: { result: TypingResult }) {
           <button
             className={styles.shareButton}
             type="button"
-            disabled={shareStatus === "sharing"}
-            onClick={() => void shareResult()}
+            disabled={busy}
+            onClick={() => void shareResultCard()}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
             </svg>
             {shareLabel}
           </button>
+          <button
+            className={styles.saveButton}
+            type="button"
+            disabled={busy}
+            onClick={() => void saveResultCard()}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 19h14" />
+            </svg>
+            {saveLabel}
+          </button>
           <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
           <span className={styles.srOnly} aria-live="polite">
-            {shareStatus === "shared" ? "Result shared." : shareStatus === "copied" ? "Result copied to clipboard." : shareStatus === "failed" ? "Could not share the result." : ""}
+            {cardStatus === "saved"
+              ? "Result image saved."
+              : cardStatus === "shared"
+                ? "Result card shared."
+                : cardStatus === "image-copied"
+                  ? "Result image copied to the clipboard."
+                  : cardStatus === "link-copied"
+                    ? "Result text and link copied to the clipboard."
+                    : cardStatus === "failed"
+                      ? "Could not create the result card."
+                      : ""}
           </span>
         </div>
       </div>

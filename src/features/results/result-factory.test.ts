@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createTypingEngine } from "@/core/engine";
 
+import { resultCardFileName } from "./result-card";
 import { createResultDraft, resultShareText, resultStorageMessage } from "./result-factory";
 
 describe("createResultDraft", () => {
@@ -153,10 +154,12 @@ describe("createResultDraft", () => {
     engine.dispatch({ type: "character", value: "o", at: 600 });
     const draft = createResultDraft(engine.getSnapshot(), "share-result");
 
-    expect(resultShareText({
+    const result = {
       ...draft,
       metrics: { ...draft.metrics, wpm: 72.4, accuracy: 98.6, consistency: 91.25 },
       isPersonalBest: true,
-    })).toBe("I smashed 72 WPM with 98.6% accuracy on KEYSMASH.\n1 word test • 91.3% consistency");
+    };
+    expect(resultShareText(result)).toBe("I smashed 72 WPM with 98.6% accuracy on KEYSMASH.\n1 word test • 91.3% consistency");
+    expect(resultCardFileName(result)).toBe("keysmash-words-72wpm.png");
   });
 });
