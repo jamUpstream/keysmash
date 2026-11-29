@@ -2,6 +2,8 @@
 
 An offline-first typing test with a neo-brutalist default and a live playful theme.
 
+See [AUDIT.md](AUDIT.md) for the final findings, fixes, verification evidence, and remaining manual acceptance checks.
+
 ## Run locally
 
 ```bash
