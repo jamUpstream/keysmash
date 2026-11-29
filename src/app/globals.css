@@ -17,8 +17,7 @@ body {
   transition: color var(--motion-medium) ease-out, background-color var(--motion-medium) ease-out;
 }
 
-button, input { font: inherit; }
-button { color: inherit; }
+button, input { color: inherit; font: inherit; }
 a { color: inherit; }
 
 :focus-visible {
