@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const view = period === "all" ? "leaderboard_all_time" : "leaderboard_daily";
   const { data, error } = await client
     .from(view)
-    .select("rank,result_id,display_name,mode_seconds,wpm,raw_wpm,accuracy,consistency,completed_at")
+    .select("rank,result_id,display_name,mode_seconds,wpm,raw_wpm,accuracy,consistency,completed_at,profile_handle,tag,tag_description")
     .eq("mode_seconds", seconds)
     .order("rank", { ascending: true })
     .limit(100);
