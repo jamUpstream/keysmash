@@ -76,15 +76,16 @@ export function createResultDraft(
         ? snapshot.config.quoteId.split("-")[0]
         : "free";
   const completedAtMs = completedAt.getTime();
+  const durationMs = Math.max(1, Math.round(snapshot.elapsedMs));
 
   return {
     schemaVersion: 1,
     id,
     testId: `v${generatorVersion}:${mode}:${value}:${snapshot.config.seed}`,
     modeKey: resultModeKey(mode, value),
-    startedAt: new Date(completedAtMs - snapshot.elapsedMs).toISOString(),
+    startedAt: new Date(completedAtMs - durationMs).toISOString(),
     completedAt: completedAt.toISOString(),
-    durationMs: snapshot.elapsedMs,
+    durationMs,
     config: {
       mode,
       value,

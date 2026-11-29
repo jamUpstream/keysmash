@@ -51,6 +51,31 @@ describe("createResultDraft", () => {
     );
   });
 
+  it("normalizes sub-millisecond engine timing for the remote integer contract", () => {
+    const engine = createTypingEngine({
+      config: {
+        mode: "words",
+        wordCount: 1,
+        seed: 78,
+        freedomMode: false,
+        confidenceMode: false,
+        stopOnError: "off",
+      },
+      targetWords: ["go"],
+    });
+    engine.dispatch({ type: "character", value: "g", at: 100.2 });
+    engine.dispatch({ type: "character", value: "o", at: 1_200.7 });
+
+    const result = createResultDraft(
+      engine.getSnapshot(),
+      "fractional-duration",
+      new Date("2026-01-02T00:00:00.000Z"),
+    );
+
+    expect(result.durationMs).toBe(1_101);
+    expect(result.startedAt).toBe("2026-01-01T23:59:58.899Z");
+  });
+
   it("stores quote and zen mode identities for repeatable results", () => {
     const quote = createTypingEngine({
       config: {
