@@ -11,13 +11,23 @@ export default function AuthCallbackPage() {
   );
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    const callbackError =
+      url.searchParams.get("error_description") ??
+      url.searchParams.get("error") ??
+      hash.get("error_description") ??
+      hash.get("error");
+    if (callbackError) {
+      const timeout = window.setTimeout(() => setMessage(callbackError), 0);
+      return () => window.clearTimeout(timeout);
+    }
     const client = getBrowserSupabaseClient();
     if (!client) return;
-    const code = new URLSearchParams(window.location.search).get("code");
-    void (code ? client.auth.exchangeCodeForSession(code) : client.auth.getSession()).then(
+    void client.auth.getSession().then(
       ({ data, error }) => {
         if (error) setMessage(error.message);
-        else if (!data.session) setMessage("Login did not create a session. Please try again.");
+        else if (!data.session) setMessage("No login session was returned. Restart sign-in from the Login button.");
         else window.location.replace("/stats");
       },
     );

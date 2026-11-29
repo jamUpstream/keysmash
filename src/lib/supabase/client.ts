@@ -10,7 +10,8 @@ export function getBrowserSupabaseClient() {
   browserClient ??= createClient(config.url, config.publishableKey, {
     auth: {
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: true,
+      experimental: { appendPkceFlowIdToRedirects: true },
       flowType: "pkce",
       persistSession: true,
     },
