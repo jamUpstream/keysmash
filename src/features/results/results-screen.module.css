@@ -45,14 +45,32 @@
 .bottomRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-top: var(--space-6); }
 .bottomRow p { max-width: 31rem; margin: 0; color: color-mix(in srgb, var(--ink) 68%, transparent); font-size: 0.75rem; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
-.repeatButton, .nextButton, .shareButton, .saveButton { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; text-transform: var(--label-transform); cursor: pointer; transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
+.repeatButton, .nextButton, .shareButton { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; text-transform: var(--label-transform); cursor: pointer; transition: transform var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
 .nextButton { background: var(--lime); color: var(--accent-ink); }
-.shareButton, .saveButton { gap: .45rem; }
+.shareButton { gap: .45rem; }
 .shareButton { background: var(--pink); color: var(--accent-ink); }
-.shareButton svg, .saveButton svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.25; }
-.shareButton:disabled, .saveButton:disabled { opacity: .65; cursor: wait; }
+.shareButton svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.25; }
+.shareButton:disabled { opacity: .65; cursor: wait; }
 .actions kbd { margin-left: 0.55rem; padding: 0.1rem 0.35rem; border: 2px solid currentColor; border-radius: max(2px, calc(var(--radius) - 10px)); box-shadow: 0 2px 0 currentColor; font: 700 0.65rem/1.2 var(--font-type); }
-.repeatButton:active, .nextButton:active, .shareButton:active:not(:disabled), .saveButton:active:not(:disabled) { box-shadow: none; transform: translate(4px, 4px); }
+.repeatButton:active, .nextButton:active, .shareButton:active:not(:disabled) { box-shadow: none; transform: translate(4px, 4px); }
+.shareDialog { width: min(68rem, calc(100% - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; overflow: visible; border: 0; background: transparent; color: var(--ink); }
+.shareDialog::backdrop { background: var(--scrim); }
+.shareDialogContent { padding: var(--space-5); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--bg); }
+.shareDialogContent > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+.shareDialogContent h2 { margin: 0; font: 1.8rem/1 var(--font-display); text-transform: var(--label-transform); }
+.closeShare { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--yellow); color: var(--accent-ink); cursor: pointer; }
+.closeShare svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2.5; }
+.closeShare:active { box-shadow: none; transform: translate(3px, 3px); }
+.sharePreview { overflow: hidden; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); }
+.sharePreview img { display: block; width: 100%; height: auto; }
+.shareActions { position: relative; z-index: 2; display: flex; justify-content: center; gap: var(--space-3); width: fit-content; max-width: calc(100% - 2rem); margin: -1.4rem auto 0; }
+.shareActions button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 3rem; padding: .7rem 1rem; border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-small); background: var(--surface); color: var(--ink); font: inherit; font-weight: 800; text-transform: var(--label-transform); white-space: nowrap; cursor: pointer; }
+.shareActions button svg { width: 1.1rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.25; }
+.shareActions .shareImageButton { background: var(--pink); color: var(--accent-ink); }
+.shareActions .copyLinkButton { background: var(--yellow); color: var(--accent-ink); }
+.shareActions button:active:not(:disabled) { box-shadow: none; transform: translate(3px, 3px); }
+.shareActions button:disabled { opacity: .65; cursor: wait; }
+.shareDialogContent > p { max-width: 65ch; margin: var(--space-5) auto 0; color: color-mix(in srgb, var(--ink) 68%, transparent); font-size: .78rem; line-height: 1.5; text-align: center; }
 .messageCard { width: min(36rem, 100%); margin: clamp(3rem, 12vh, 8rem) auto; padding: var(--space-8); border: var(--border-width) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--surface); text-align: center; }
 .messageCard h1 { margin: 0 0 var(--space-3); font: 2.2rem/1 var(--font-display); text-transform: var(--label-transform); }
 .messageCard p { margin: 0 0 var(--space-6); }
@@ -102,5 +120,10 @@
   .metric:nth-child(-n+4) { border-bottom: var(--border-width) solid var(--line); }
   .bottomRow { align-items: stretch; flex-direction: column; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .shareDialog { width: calc(100% - 1rem); max-height: calc(100dvh - 1rem); overflow-y: auto; }
+  .shareDialogContent { padding: var(--space-3); }
+  .shareDialogContent h2 { font-size: 1.4rem; }
+  .shareActions { display: grid; grid-template-columns: 1fr; width: calc(100% - 1rem); max-width: none; margin-top: -.75rem; }
+  .shareActions button { min-height: 2.75rem; }
   .syncStrip > span { display: none; }
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useTheme } from "@/components/theme/theme-provider";
 import { localStore } from "@/data/local/local-store";
@@ -13,6 +14,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 
 import { createResultCardFile, downloadResultCard } from "./result-card";
 import { resultShareText, resultStorageMessage, sessionResultKey } from "./result-factory";
+import { createResultShareUrl, decodeSharedResult } from "./result-share";
 import styles from "./results-screen.module.css";
 
 const syncStripKey = "keysmash.sync-strip-dismissed";
@@ -169,15 +171,21 @@ function Metric({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function ResultView({ result }: { result: TypingResult }) {
+function ResultView({ result, shared = false }: { result: TypingResult; shared?: boolean }) {
   const router = useRouter();
   const { theme } = useTheme();
   const { settings } = useSettings();
   const auth = useAuth();
   const storageMessage = resultStorageMessage(result, Boolean(auth.user));
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [stripVisible, setStripVisible] = useState(false);
+  const [sharePreview, setSharePreview] = useState<{
+    file: File;
+    imageUrl: string;
+    shareUrl: string;
+  }>();
   const [cardStatus, setCardStatus] = useState<
-    "idle" | "saving" | "saved" | "sharing" | "shared" | "image-copied" | "link-copied" | "failed"
+    "idle" | "building" | "saved" | "sharing" | "shared" | "image-copied" | "link-copied" | "failed"
   >("idle");
   const targetParameters = new URLSearchParams({
     mode: result.config.mode,
@@ -197,11 +205,30 @@ function ResultView({ result }: { result: TypingResult }) {
         : "free typing";
 
   useEffect(() => {
+    if (shared) return;
     const frame = requestAnimationFrame(() => {
       setStripVisible(localStorage.getItem(syncStripKey) !== "true");
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [shared]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!sharePreview || !dialog) return;
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      root.style.overflow = previousOverflow;
+    };
+  }, [sharePreview]);
+
+  useEffect(() => {
+    return () => {
+      if (sharePreview) URL.revokeObjectURL(sharePreview.imageUrl);
+    };
+  }, [sharePreview]);
 
   useEffect(() => {
     const handleNextTest = (event: KeyboardEvent) => {
@@ -225,33 +252,48 @@ function ResultView({ result }: { result: TypingResult }) {
     () => `${Math.round(result.metrics.wpm)} words per minute, ${result.metrics.accuracy.toFixed(1)} percent accuracy, ${result.metrics.consistency.toFixed(1)} percent consistency.`,
     [result],
   );
-  const saveResultCard = async () => {
-    setCardStatus("saving");
+  const openSharePreview = async () => {
+    setCardStatus("building");
     try {
-      downloadResultCard(await createResultCardFile(result, theme));
-      setCardStatus("saved");
+      const shareUrl = createResultShareUrl(result, window.location.origin);
+      const file = await createResultCardFile(result, theme, new URL(shareUrl).host);
+      setSharePreview({ file, imageUrl: URL.createObjectURL(file), shareUrl });
+      setCardStatus("idle");
     } catch {
       setCardStatus("failed");
     }
   };
-  const shareResultCard = async () => {
-    const text = resultShareText(result);
-    const url = window.location.origin;
-    setCardStatus("sharing");
-    let file: File;
+  const closeSharePreview = () => dialogRef.current?.close();
+  const savePhoto = () => {
+    if (!sharePreview) return;
+    downloadResultCard(sharePreview.file);
+    setCardStatus("saved");
+  };
+  const copyResultLink = async () => {
+    if (!sharePreview) return;
     try {
-      file = await createResultCardFile(result, theme);
+      await navigator.clipboard.writeText(sharePreview.shareUrl);
+      setCardStatus("link-copied");
     } catch {
       setCardStatus("failed");
-      return;
     }
+  };
+  const shareImage = async () => {
+    if (!sharePreview) return;
+    const text = resultShareText(result);
+    setCardStatus("sharing");
     if (
       typeof navigator.share === "function"
       && typeof navigator.canShare === "function"
-      && navigator.canShare({ files: [file] })
+      && navigator.canShare({ files: [sharePreview.file] })
     ) {
       try {
-        await navigator.share({ title: "KEYSMASH result", text, url, files: [file] });
+        await navigator.share({
+          title: "KEYSMASH result",
+          text,
+          url: sharePreview.shareUrl,
+          files: [sharePreview.file],
+        });
         setCardStatus("shared");
         return;
       } catch (error) {
@@ -263,49 +305,31 @@ function ResultView({ result }: { result: TypingResult }) {
     }
     if (typeof ClipboardItem === "function" && typeof navigator.clipboard?.write === "function") {
       try {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": sharePreview.file })]);
         setCardStatus("image-copied");
         return;
       } catch {
         // Some browsers expose image clipboard APIs but block image writes.
       }
     }
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: "KEYSMASH result", text, url });
-        setCardStatus("shared");
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          setCardStatus("idle");
-          return;
-        }
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      setCardStatus("link-copied");
-    } catch {
-      setCardStatus("failed");
-    }
+    downloadResultCard(sharePreview.file);
+    setCardStatus("saved");
   };
-  const busy = cardStatus === "saving" || cardStatus === "sharing";
-  const shareLabel = cardStatus === "sharing"
+  const busy = cardStatus === "building" || cardStatus === "sharing";
+  const openShareLabel = cardStatus === "building"
+    ? "building card..."
+    : cardStatus === "failed" && !sharePreview
+      ? "try again"
+      : "share result";
+  const shareImageLabel = cardStatus === "sharing"
     ? "sharing..."
     : cardStatus === "shared"
       ? "shared!"
       : cardStatus === "image-copied"
         ? "image copied!"
-        : cardStatus === "link-copied"
-          ? "link copied!"
-          : cardStatus === "failed"
-            ? "try again"
-            : "share card";
-  const saveLabel = cardStatus === "saving"
-    ? "building..."
-    : cardStatus === "saved"
-      ? "saved!"
-      : "save image";
+        : "share image";
+  const savePhotoLabel = cardStatus === "saved" ? "saved!" : "save photo";
+  const copyLinkLabel = cardStatus === "link-copied" ? "link copied!" : "copy result link";
 
   return (
     <div className={styles.page}>
@@ -315,7 +339,74 @@ function ResultView({ result }: { result: TypingResult }) {
           && (result.isPersonalBest || result.metrics.accuracy >= 100)}
       />
       <p className={styles.srOnly} aria-live="polite">{summary}</p>
-      {stripVisible && !auth.user && auth.enabled ? (
+      {sharePreview ? (
+        <dialog
+          ref={dialogRef}
+          className={styles.shareDialog}
+          aria-labelledby="share-result-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeSharePreview();
+          }}
+          onClose={() => {
+            setSharePreview(undefined);
+            setCardStatus("idle");
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeSharePreview();
+          }}
+        >
+          <div className={styles.shareDialogContent}>
+            <header>
+              <div>
+                <span className={styles.eyebrow}>ready to send</span>
+                <h2 id="share-result-title">Share your smash.</h2>
+              </div>
+              <button className={styles.closeShare} type="button" aria-label="Close share preview" onClick={closeSharePreview}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              </button>
+            </header>
+            <div className={styles.sharePreview}>
+              <Image
+                src={sharePreview.imageUrl}
+                width={1200}
+                height={630}
+                unoptimized
+                alt={`KEYSMASH result card showing ${summary}`}
+              />
+            </div>
+            <div className={styles.shareActions} aria-label="Share result actions">
+              <button className={styles.shareImageButton} type="button" disabled={busy} onClick={() => void shareImage()}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+                {shareImageLabel}
+              </button>
+              <button type="button" disabled={busy} onClick={savePhoto}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 19h14" /></svg>
+                {savePhotoLabel}
+              </button>
+              <button className={styles.copyLinkButton} type="button" disabled={busy} onClick={() => void copyResultLink()}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1" /></svg>
+                {copyLinkLabel}
+              </button>
+            </div>
+            <p>Anyone with the result link can view these score details. Keystrokes and account data stay private.</p>
+            <span className={styles.srOnly} aria-live="polite">
+              {cardStatus === "saved"
+                ? "Result image saved."
+                : cardStatus === "shared"
+                  ? "Result card shared."
+                  : cardStatus === "image-copied"
+                    ? "Result image copied to the clipboard."
+                    : cardStatus === "link-copied"
+                      ? "Result link copied to the clipboard."
+                      : cardStatus === "failed"
+                        ? "The share action failed."
+                        : ""}
+            </span>
+          </div>
+        </dialog>
+      ) : null}
+      {stripVisible && !shared && !auth.user && auth.enabled ? (
         <aside className={styles.syncStrip} aria-label="Guest account notice">
           <span aria-hidden="true">↗</span>
           <p><strong>Keep this run.</strong> <button type="button" onClick={auth.openLogin}>Login to sync</button> your history and join the leaderboard.</p>
@@ -369,45 +460,25 @@ function ResultView({ result }: { result: TypingResult }) {
       </section>
 
       <div className={styles.bottomRow}>
-        <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
+        {shared ? (
+          <p><strong>Shared result.</strong> Display-only, not leaderboard verified. Keystrokes and account data are not included.</p>
+        ) : (
+          <p><strong>{storageMessage.title}</strong> {storageMessage.detail}</p>
+        )}
         <div className={styles.actions}>
           <button
             className={styles.shareButton}
             type="button"
             disabled={busy}
-            onClick={() => void shareResultCard()}
+            onClick={() => void openSharePreview()}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
             </svg>
-            {shareLabel}
-          </button>
-          <button
-            className={styles.saveButton}
-            type="button"
-            disabled={busy}
-            onClick={() => void saveResultCard()}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 19h14" />
-            </svg>
-            {saveLabel}
+            {openShareLabel}
           </button>
           <Link className={styles.nextButton} href={nextHref} prefetch={false}>next test <kbd>tab</kbd></Link>
           <Link className={styles.repeatButton} href={repeatHref} prefetch={false}>↻ repeat same</Link>
-          <span className={styles.srOnly} aria-live="polite">
-            {cardStatus === "saved"
-              ? "Result image saved."
-              : cardStatus === "shared"
-                ? "Result card shared."
-                : cardStatus === "image-copied"
-                  ? "Result image copied to the clipboard."
-                  : cardStatus === "link-copied"
-                    ? "Result text and link copied to the clipboard."
-                    : cardStatus === "failed"
-                      ? "Could not create the result card."
-                      : ""}
-          </span>
         </div>
       </div>
     </div>
@@ -417,22 +488,36 @@ function ResultView({ result }: { result: TypingResult }) {
 export function ResultsScreen() {
   const [state, setState] = useState<
     | { status: "loading" }
-    | { status: "ready"; result: TypingResult }
+    | { status: "ready"; result: TypingResult; shared: boolean }
+    | { status: "invalid-share" }
     | { status: "missing" }
   >({ status: "loading" });
 
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const id = new URLSearchParams(window.location.search).get("test");
+      const parameters = new URLSearchParams(window.location.search);
+      const shareToken = parameters.get("share");
+      if (shareToken !== null) {
+        const sharedResult = decodeSharedResult(shareToken);
+        if (active) setState(sharedResult
+          ? { status: "ready", result: sharedResult, shared: true }
+          : { status: "invalid-share" });
+        return;
+      }
+      const id = parameters.get("test");
       const sessionResult = readSessionResult();
       try {
         const stored = id
           ? await localStore.getResult(id)
           : await localStore.getLatestResult();
-        if (active) setState(stored || sessionResult ? { status: "ready", result: stored ?? sessionResult! } : { status: "missing" });
+        if (active) setState(stored || sessionResult
+          ? { status: "ready", result: stored ?? sessionResult!, shared: false }
+          : { status: "missing" });
       } catch {
-        if (active) setState(sessionResult ? { status: "ready", result: sessionResult } : { status: "missing" });
+        if (active) setState(sessionResult
+          ? { status: "ready", result: sessionResult, shared: false }
+          : { status: "missing" });
       }
     };
     void load();
@@ -447,6 +532,16 @@ export function ResultsScreen() {
   if (state.status === "loading") {
     return <div className={styles.messageCard} role="status">Crunching your run…</div>;
   }
+  if (state.status === "invalid-share") {
+    return (
+      <div className={styles.messageCard}>
+        <span className={styles.eyebrow}>bad result link</span>
+        <h1>This share got scrambled.</h1>
+        <p>Ask the sender for a fresh result link.</p>
+        <Link className={styles.nextButton} href="/" prefetch={false}>take a test →</Link>
+      </div>
+    );
+  }
   if (state.status === "missing") {
     return (
       <div className={styles.messageCard}>
@@ -457,5 +552,5 @@ export function ResultsScreen() {
       </div>
     );
   }
-  return <ResultView result={state.result} />;
+  return <ResultView result={state.result} shared={state.shared} />;
 }

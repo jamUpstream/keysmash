@@ -50,17 +50,29 @@ test("guest can finish a words test and keep the result locally", async ({ page 
   await expect(page).toHaveURL(/\/results\?test=/);
   await expect(page.getByRole("heading", { name: "You smashed it." })).toBeVisible();
   await expect(page.getByText("Saved on this device only.")).toBeVisible();
+  await page.getByRole("button", { name: "share result" }).click();
+  const shareDialog = page.getByRole("dialog", { name: "Share your smash." });
+  await expect(shareDialog).toBeVisible();
+  await expect(shareDialog.getByRole("img", { name: /result card/i })).toBeVisible();
+
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "save image" }).click();
+  await shareDialog.getByRole("button", { name: "save photo" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^keysmash-words-\d+wpm\.png$/);
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error("Result card download was not written.");
   expect((await readFile(downloadPath)).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
 
-  await page.getByRole("button", { name: "share card" }).click();
-  await expect(page.getByRole("button", { name: "link copied!" })).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem("keysmash.e2e-share"))).toContain("KEYSMASH");
+  await shareDialog.getByRole("button", { name: "copy result link" }).click();
+  await expect(shareDialog.getByRole("button", { name: "link copied!" })).toBeVisible();
+  const shareUrl = await page.evaluate(() => sessionStorage.getItem("keysmash.e2e-share"));
+  expect(shareUrl).toContain("/results?share=");
+  expect(new URL(shareUrl ?? "").origin).toBe(new URL(page.url()).origin);
+
+  await page.goto(shareUrl ?? "");
+  await page.locator("#keysmash-loader").waitFor({ state: "detached" });
+  await expect(page.getByRole("heading", { name: "You smashed it." })).toBeVisible();
+  await expect(page.getByText("Shared result.")).toBeVisible();
 });
 
 test("command palette keeps the keyboard selection in view", async ({ page }) => {

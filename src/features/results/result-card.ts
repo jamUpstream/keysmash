@@ -125,7 +125,7 @@ export function resultCardFileName(result: TypingResult) {
   return `keysmash-${result.config.mode}-${Math.round(result.metrics.wpm)}wpm.png`;
 }
 
-export async function createResultCardFile(result: TypingResult, theme: CardTheme) {
+export async function createResultCardFile(result: TypingResult, theme: CardTheme, siteHost: string) {
   await document.fonts.ready;
   const palette = cardPalette();
   const displayFont = resolvedFont("--font-display");
@@ -229,7 +229,8 @@ export async function createResultCardFile(result: TypingResult, theme: CardThem
   context.font = `800 18px ${typeFont}`;
   context.fillText("KEYSMASH: TYPING TEST", 52, 582);
   context.textAlign = "right";
-  context.fillText("keysmash-type.vercel.app", 1142, 582);
+  fittedFont(context, siteHost, typeFont, 420, 18, 12);
+  context.fillText(siteHost, 1142, 582);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not create the result card.")), "image/png");
