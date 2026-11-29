@@ -37,6 +37,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { settings, setSetting } = useSettings();
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -99,6 +100,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || matches.length === 0) return;
+    const activeOption = resultsRef.current?.querySelector<HTMLElement>(
+      `[data-command-index="${activeIndex}"]`,
+    );
+    activeOption?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, matches, open]);
+
   function run(command: Command | undefined) {
     if (!command) return;
     command.run();
@@ -158,13 +167,18 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             onKeyDown={handleKeyDown}
             placeholder="Type a command or setting..."
             aria-controls="command-results"
+            aria-activedescendant={
+              matches.length > 0 ? `command-option-${activeIndex}` : undefined
+            }
           />
           <kbd>esc</kbd>
         </label>
-        <ul className={styles.results} id="command-results" role="listbox">
+        <ul ref={resultsRef} className={styles.results} id="command-results" role="listbox">
           {matches.map((command, index) => (
             <li key={command.label}>
               <button
+                id={`command-option-${index}`}
+                data-command-index={index}
                 type="button"
                 role="option"
                 aria-selected={index === activeIndex}
