@@ -29,8 +29,20 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jet
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "KEYSMASH: Typing Test", template: "%s | KEYSMASH: Typing Test" },
-  description: "A loud, offline-first typing test built for flow.",
+  metadataBase: new URL("https://www.keysmash.me"),
+  title: {
+    default: "KEYSMASH: Free Typing Speed Test (WPM)",
+    template: "%s | KEYSMASH",
+  },
+  description:
+    "Free typing speed test. Check your WPM and accuracy with KEYSMASH, a loud, offline-first typing test built for flow.",
+  openGraph: {
+    title: "KEYSMASH: Free Typing Speed Test",
+    description: "How fast can you type? Find out your WPM.",
+    url: "/",
+    siteName: "KEYSMASH",
+    type: "website",
+  },
 };
 
 const restoreAppearance = `
